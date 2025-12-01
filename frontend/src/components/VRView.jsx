@@ -1,6 +1,6 @@
-import { useEffect, useRef } from 'react';
-import * as THREE from 'three';
-import panoramaImage from '../assets/panorama.jpg';
+import { useEffect, useRef } from "react";
+import * as THREE from "three";
+import panoramaImage from "../assets/panorama11.jpg";
 
 const VRView = ({ onClose }) => {
   const mountRef = useRef(null);
@@ -13,7 +13,7 @@ const VRView = ({ onClose }) => {
 
     // Camera setup
     const camera = new THREE.PerspectiveCamera(
-      75,
+      90,
       window.innerWidth / window.innerHeight,
       0.1,
       1000
@@ -24,18 +24,18 @@ const VRView = ({ onClose }) => {
     const renderer = new THREE.WebGLRenderer({ antialias: true });
     renderer.setSize(window.innerWidth, window.innerHeight);
     renderer.setPixelRatio(window.devicePixelRatio);
-    
+
     // Ensure canvas can receive events
     const canvas = renderer.domElement;
-    canvas.style.position = 'absolute';
-    canvas.style.top = '0';
-    canvas.style.left = '0';
-    canvas.style.width = '100%';
-    canvas.style.height = '100%';
-    canvas.style.touchAction = 'none'; // Prevent default touch behavior
-    canvas.style.userSelect = 'none'; // Prevent text selection
-    canvas.style.pointerEvents = 'auto'; // Ensure events work
-    
+    canvas.style.position = "absolute";
+    canvas.style.top = "0";
+    canvas.style.left = "0";
+    canvas.style.width = "100%";
+    canvas.style.height = "100%";
+    canvas.style.touchAction = "none"; // Prevent default touch behavior
+    canvas.style.userSelect = "none"; // Prevent text selection
+    canvas.style.pointerEvents = "auto"; // Ensure events work
+
     mountRef.current.appendChild(canvas);
 
     // Create sphere geometry for panorama
@@ -53,7 +53,7 @@ const VRView = ({ onClose }) => {
       },
       undefined,
       (error) => {
-        console.error('Error loading panorama:', error);
+        console.error("Error loading panorama:", error);
       }
     );
 
@@ -64,10 +64,12 @@ const VRView = ({ onClose }) => {
 
     const updateCameraRotation = () => {
       // Calculate direction from rotation (phi, theta)
-      const x = Math.cos(rotation.current.phi) * Math.sin(rotation.current.theta);
+      const x =
+        Math.cos(rotation.current.phi) * Math.sin(rotation.current.theta);
       const y = Math.sin(rotation.current.phi);
-      const z = Math.cos(rotation.current.phi) * Math.cos(rotation.current.theta);
-      
+      const z =
+        Math.cos(rotation.current.phi) * Math.cos(rotation.current.theta);
+
       // Camera is at origin, look at the calculated direction
       camera.lookAt(x, y, z);
     };
@@ -75,7 +77,7 @@ const VRView = ({ onClose }) => {
     const handleMouseDown = (e) => {
       isDragging.current = true;
       lastMousePosition.current = { x: e.clientX, y: e.clientY };
-      renderer.domElement.style.cursor = 'grabbing';
+      renderer.domElement.style.cursor = "grabbing";
     };
 
     const handleMouseMove = (e) => {
@@ -87,9 +89,12 @@ const VRView = ({ onClose }) => {
       // Update rotation - same logic as PanoramaViewer
       rotation.current.theta -= deltaX * 0.005; // Horizontal rotation
       rotation.current.phi -= deltaY * 0.005; // Vertical rotation
-      
+
       // Limit vertical rotation to prevent flipping
-      rotation.current.phi = Math.max(-Math.PI / 2, Math.min(Math.PI / 2, rotation.current.phi));
+      rotation.current.phi = Math.max(
+        -Math.PI / 2,
+        Math.min(Math.PI / 2, rotation.current.phi)
+      );
 
       updateCameraRotation();
 
@@ -98,16 +103,16 @@ const VRView = ({ onClose }) => {
 
     const handleMouseUp = () => {
       isDragging.current = false;
-      renderer.domElement.style.cursor = 'grab';
+      renderer.domElement.style.cursor = "grab";
     };
 
     // Touch controls
     const handleTouchStart = (e) => {
       if (e.touches.length === 1) {
         isDragging.current = true;
-        lastMousePosition.current = { 
-          x: e.touches[0].clientX, 
-          y: e.touches[0].clientY 
+        lastMousePosition.current = {
+          x: e.touches[0].clientX,
+          y: e.touches[0].clientY,
         };
       }
     };
@@ -121,13 +126,16 @@ const VRView = ({ onClose }) => {
 
       rotation.current.theta -= deltaX * 0.005;
       rotation.current.phi -= deltaY * 0.005;
-      rotation.current.phi = Math.max(-Math.PI / 2, Math.min(Math.PI / 2, rotation.current.phi));
+      rotation.current.phi = Math.max(
+        -Math.PI / 2,
+        Math.min(Math.PI / 2, rotation.current.phi)
+      );
 
       updateCameraRotation();
 
-      lastMousePosition.current = { 
-        x: e.touches[0].clientX, 
-        y: e.touches[0].clientY 
+      lastMousePosition.current = {
+        x: e.touches[0].clientX,
+        y: e.touches[0].clientY,
       };
     };
 
@@ -136,22 +144,22 @@ const VRView = ({ onClose }) => {
     };
 
     // Add event listeners
-    canvas.style.cursor = 'grab';
-    
+    canvas.style.cursor = "grab";
+
     // Mouse events
-    canvas.addEventListener('mousedown', handleMouseDown);
-    window.addEventListener('mousemove', handleMouseMove);
-    window.addEventListener('mouseup', handleMouseUp);
-    window.addEventListener('mouseleave', handleMouseUp); // Handle mouse leaving window
-    
+    canvas.addEventListener("mousedown", handleMouseDown);
+    window.addEventListener("mousemove", handleMouseMove);
+    window.addEventListener("mouseup", handleMouseUp);
+    window.addEventListener("mouseleave", handleMouseUp); // Handle mouse leaving window
+
     // Touch events - with passive: false to allow preventDefault
-    canvas.addEventListener('touchstart', handleTouchStart, { passive: false });
-    canvas.addEventListener('touchmove', handleTouchMove, { passive: false });
-    canvas.addEventListener('touchend', handleTouchEnd, { passive: false });
-    canvas.addEventListener('touchcancel', handleTouchEnd, { passive: false });
-    
+    canvas.addEventListener("touchstart", handleTouchStart, { passive: false });
+    canvas.addEventListener("touchmove", handleTouchMove, { passive: false });
+    canvas.addEventListener("touchend", handleTouchEnd, { passive: false });
+    canvas.addEventListener("touchcancel", handleTouchEnd, { passive: false });
+
     // Debug: log when events fire
-    console.log('VRView: Event listeners attached to canvas', canvas);
+    console.log("VRView: Event listeners attached to canvas", canvas);
 
     // Initialize camera rotation
     updateCameraRotation();
@@ -162,7 +170,7 @@ const VRView = ({ onClose }) => {
       camera.updateProjectionMatrix();
       renderer.setSize(window.innerWidth, window.innerHeight);
     };
-    window.addEventListener('resize', handleResize);
+    window.addEventListener("resize", handleResize);
 
     // Animation loop
     const animate = () => {
@@ -173,16 +181,16 @@ const VRView = ({ onClose }) => {
 
     // Cleanup
     return () => {
-      window.removeEventListener('resize', handleResize);
-      canvas.removeEventListener('mousedown', handleMouseDown);
-      window.removeEventListener('mousemove', handleMouseMove);
-      window.removeEventListener('mouseup', handleMouseUp);
-      canvas.removeEventListener('touchstart', handleTouchStart);
-      canvas.removeEventListener('touchmove', handleTouchMove);
-      canvas.removeEventListener('touchend', handleTouchEnd);
-      canvas.removeEventListener('touchcancel', handleTouchEnd);
-      canvas.style.cursor = 'default';
-      
+      window.removeEventListener("resize", handleResize);
+      canvas.removeEventListener("mousedown", handleMouseDown);
+      window.removeEventListener("mousemove", handleMouseMove);
+      window.removeEventListener("mouseup", handleMouseUp);
+      canvas.removeEventListener("touchstart", handleTouchStart);
+      canvas.removeEventListener("touchmove", handleTouchMove);
+      canvas.removeEventListener("touchend", handleTouchEnd);
+      canvas.removeEventListener("touchcancel", handleTouchEnd);
+      canvas.style.cursor = "default";
+
       if (mountRef.current && renderer.domElement.parentNode) {
         mountRef.current.removeChild(renderer.domElement);
       }
@@ -191,19 +199,22 @@ const VRView = ({ onClose }) => {
   }, []);
 
   return (
-    <div className="fixed inset-0 z-50 bg-black" style={{ touchAction: 'none' }}>
-      <div 
-        ref={mountRef} 
-        className="w-full h-full" 
-        style={{ 
-          position: 'relative',
-          width: '100%',
-          height: '100%',
-          touchAction: 'none',
-          pointerEvents: 'auto'
+    <div
+      className="fixed inset-0 z-50 bg-black"
+      style={{ touchAction: "none" }}
+    >
+      <div
+        ref={mountRef}
+        className="w-full h-full"
+        style={{
+          position: "relative",
+          width: "100%",
+          height: "100%",
+          touchAction: "none",
+          pointerEvents: "auto",
         }}
       />
-      
+
       {/* Close Button */}
       <button
         onClick={onClose}

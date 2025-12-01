@@ -2,19 +2,22 @@ const AmenitySession5 = () => {
   const features = [
     {
       id: 1,
-      title: 'Accessibility Features #1',
-      description: 'Lorem ipsum dolor sit amet consectetur. Augue non malesuada placerat faucibus nam purus sem. Urna pulvinar porttitor dignissim congue pellentesque ac hac.'
+      title: "Lối đi an toàn",
+      description:
+        "Các lối đi, cầu thang và hành lang được thiết kế thuận tiện cho người cao tuổi, giúp di chuyển an toàn và thoải mái, kể cả với những người cần hỗ trợ đi lại.",
     },
     {
       id: 2,
-      title: 'Accessibility Features #2',
-      description: 'Lorem ipsum dolor sit amet consectetur. Augue non malesuada placerat faucibus nam purus sem. Urna pulvinar porttitor dignissim congue pellentesque ac hac.'
+      title: "Tiện nghi sinh hoạt",
+      description:
+        "Phòng nghỉ, khu sinh hoạt và các tiện ích chung được bố trí hợp lý, đảm bảo mọi cư dân đều dễ dàng tiếp cận và sử dụng mà không gặp khó khăn.",
     },
     {
       id: 3,
-      title: 'Accessibility Features #3',
-      description: 'Lorem ipsum dolor sit amet consectetur. Augue non malesuada placerat faucibus nam purus sem. Urna pulvinar porttitor dignissim congue pellentesque ac hac.'
-    }
+      title: "Hỗ trợ y tế",
+      description:
+        "Trang thiết bị hỗ trợ, tay vịn, bồn rửa, nhà vệ sinh và thiết bị y tế được lắp đặt khoa học, giúp cư dân sống độc lập nhưng vẫn an toàn.",
+    },
   ];
 
   return (

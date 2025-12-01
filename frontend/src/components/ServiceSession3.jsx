@@ -1,27 +1,30 @@
-import meal1 from '../assets/meal1.png';
-import meal2 from '../assets/meal2.png';
-import meal3 from '../assets/meal3.png';
+import meal1 from "../assets/meal1.png";
+import meal2 from "../assets/meal2.png";
+import meal3 from "../assets/meal3.png";
 
 const ServiceSession3 = () => {
   const mealPlans = [
     {
       id: 1,
       image: meal1,
-      title: 'Meal Plan #1',
-      description: 'Lorem ipsum dolor sit amet consectetur Augue non malesuada placerat faucibus nam purus sem. Uma pulvinar porttitor dignissim congue pellentesque ac hac.'
+      title: "Dinh Dưỡng Tiêu Chuẩn",
+      description:
+        "Thực đơn cân bằng, dễ tiêu hóa, ít dầu mỡ và giàu chất xơ. Các bữa ăn được chuẩn bị hằng ngày nhằm cung cấp đầy đủ năng lượng, vitamin và khoáng chất cho người cao tuổi.",
     },
     {
       id: 2,
       image: meal2,
-      title: 'Meal Plan #2',
-      description: 'Lorem ipsum dolor sit amet consectetur Augue non malesuada placerat faucibus nam purus sem. Uma pulvinar porttitor dignissim congue pellentesque ac hac.'
+      title: "Dinh Dưỡng Theo Yêu Cầu",
+      description:
+        "Chế độ ăn được thiết kế riêng cho từng nhu cầu sức khỏe: tiểu đường, cao huyết áp, giảm muối, ít đường hoặc theo chỉ định bác sĩ. Đảm bảo an toàn, khoa học và phù hợp với thể trạng.",
     },
     {
       id: 3,
       image: meal3,
-      title: 'Meal Plan',
-      description: 'Lorem ipsum dolor sit amet consectetur Augue non malesuada placerat faucibus nam purus sem. Uma pulvinar porttitor dignissim congue pellentesque ac hac.'
-    }
+      title: "Dinh Dưỡng Cao Cấp",
+      description:
+        "Thực đơn phong phú với nguyên liệu tươi ngon, mang đến trải nghiệm ăn uống trọn vẹn và hấp dẫn hơn. Độ cá nhân hóa cao giúp người cao tuổi ăn ngon miệng và cải thiện sức khỏe tổng thể.",
+    },
   ];
 
   return (

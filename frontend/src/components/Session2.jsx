@@ -22,7 +22,7 @@ const Session2 = () => {
         />
       </div>
       
-      <div className="max-w-8xl mx-auto px-10 sm:px-8 lg:px-12 relative z-10">
+      <div className="max-w-7xl mx-auto px-10 sm:px-8 lg:px-12 relative z-10">
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-12 items-center">
           {/* Left Side - Image */}
           <div className="relative">

@@ -1,4 +1,4 @@
-import aboutUsSession2Image from '../assets/Aboutus_session2.png';
+import aboutUsSession2Image from "../assets/Aboutus_session2.png";
 
 const AboutUsSession2 = () => {
   return (
@@ -14,7 +14,15 @@ const AboutUsSession2 = () => {
 
             {/* Description */}
             <p className="text-base md:text-lg text-gray-600 font-raleway-regular leading-relaxed">
-              Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat. Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur. Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum.
+              Tầm nhìn của chúng tôi là xây dựng một hệ sinh thái giáo dục hiện
+              đại, nơi mọi trẻ em đều có cơ hội tiếp cận kiến thức theo cách tự
+              nhiên, trực quan và đầy hứng thú. Chúng tôi tin rằng học tập không
+              chỉ nằm trong sách vở, mà phải được tạo nên từ trải nghiệm, sự chủ
+              động và niềm vui khám phá. Bằng việc kết hợp công nghệ với phương
+              pháp giáo dục sáng tạo, chúng tôi hướng tới việc tạo ra môi trường
+              học tập thông minh – nơi mỗi bài học đều trở thành một cuộc phiêu
+              lưu, giúp trẻ phát triển tư duy, cảm xúc và kỹ năng một cách toàn
+              diện.
             </p>
           </div>
 

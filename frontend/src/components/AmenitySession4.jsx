@@ -1,20 +1,22 @@
-import home1 from '../assets/Home1.png';
-import home2 from '../assets/Home2.png';
+import home1 from "../assets/Home1.png";
+import home2 from "../assets/Home2.png";
 
 const AmenitySession4 = () => {
   const commonAreas = [
     {
       id: 1,
       image: home1,
-      title: 'Common Room',
-      description: 'Lorem ipsum dolor sit amet consectetur. Augue non malesuada placerat faucibus nam purus sem. Urna pulvinar porttitor dignissim congue pellentesque ac hac.'
+      title: "Phòng Sinh Hoạt Chung",
+      description:
+        "Phòng sinh hoạt chung rộng rãi, đầy đủ tiện nghi, là nơi cư dân có thể thư giãn, trò chuyện và tham gia các hoạt động tập thể. Không gian ấm cúng, gần gũi giúp kết nối cộng đồng và tạo cảm giác an toàn, vui vẻ.",
     },
     {
       id: 2,
       image: home2,
-      title: 'Common Area',
-      description: 'Lorem ipsum dolor sit amet consectetur. Augue non malesuada placerat faucibus nam purus sem. Urna pulvinar porttitor dignissim congue pellentesque ac hac.'
-    }
+      title: "Khu Vực Giao Lưu",
+      description:
+        "Khu vực giao lưu đa năng, phù hợp cho các buổi sinh hoạt nhóm, xem phim hoặc các sự kiện cộng đồng. Thiết kế mở, ánh sáng tự nhiên và nội thất tiện nghi giúp cư dân tận hưởng những khoảnh khắc thư giãn trọn vẹn.",
+    },
   ];
 
   return (

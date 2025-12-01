@@ -1,26 +1,29 @@
-import { useState } from 'react';
-import avatarImage from '../assets/avatar_session4.png';
+import { useState } from "react";
+import avatarImage from "../assets/avatar_session4.png";
 
 const Session4 = () => {
   const testimonials = [
     {
       id: 0,
-      quote: 'Lorem ipsum dolor sit amet consectetur. Amet sed tellus elementum mauris. Libero maecenas eget tellus morbi diam enim euismod egestas. Adipiscing fringilla quis justo adipiscing eget aenean sollicitudin. Nibh ut sed sodales magna risus tellus. Nulla ut arcu ac justo blandit tincidunt ante. Tincidunt libero urna ut aliquet vitae nunc quisque sapien cursus.',
-      name: 'James Smith',
-      company: 'ABC Softwares'
+      quote:
+        "Viện dưỡng lão mang đến một môi trường sống ấm áp, an toàn và tràn đầy yêu thương. Nhân viên chăm sóc tận tâm, luôn quan tâm đến sức khỏe và cảm xúc của từng cư dân.",
+      name: "Nguyễn Hữu Minh",
+      company: "Gia đình cư dân",
     },
     {
       id: 1,
-      quote: 'Dịch vụ chăm sóc tại đây thực sự xuất sắc. Đội ngũ nhân viên tận tâm và chuyên nghiệp, luôn sẵn sàng hỗ trợ mọi nhu cầu của người cao tuổi. Tôi rất hài lòng với chất lượng dịch vụ và sự quan tâm chu đáo mà họ dành cho từng cư dân.',
-      name: 'Nguyễn Văn An',
-      company: 'Công ty TNHH ABC'
+      quote:
+        "Dịch vụ chăm sóc tại đây thực sự xuất sắc. Đội ngũ nhân viên chuyên nghiệp, luôn hỗ trợ mọi nhu cầu của người cao tuổi. Tôi rất yên tâm khi cha mẹ mình sinh sống tại đây.",
+      name: "Nguyễn Văn An",
+      company: "Gia đình cư dân",
     },
     {
       id: 2,
-      quote: 'Viện dưỡng lão này đã vượt quá mong đợi của tôi. Cơ sở vật chất hiện đại, môi trường sống thoải mái và an toàn. Đặc biệt là chế độ dinh dưỡng khoa học và các hoạt động giải trí đa dạng giúp người cao tuổi luôn vui vẻ và khỏe mạnh.',
-      name: 'Trần Thị Bình',
-      company: 'Tập đoàn XYZ'
-    }
+      quote:
+        "Viện dưỡng lão có cơ sở vật chất hiện đại, môi trường thoải mái và an toàn. Các hoạt động giải trí, rèn luyện sức khỏe và chế độ dinh dưỡng khoa học giúp người cao tuổi luôn vui vẻ và khỏe mạnh.",
+      name: "Trần Thị Bình",
+      company: "Gia đình cư dân",
+    },
   ];
 
   const [currentIndex, setCurrentIndex] = useState(0);
@@ -28,21 +31,24 @@ const Session4 = () => {
 
   const achievements = [
     {
-      number: '3000+',
-      description: 'bệnh nhân điều trị'
+      number: "3000+",
+      description: "bệnh nhân điều trị",
     },
     {
-      number: '2500+',
-      description: 'đánh giá tích cực'
+      number: "2500+",
+      description: "đánh giá tích cực",
     },
     {
-      number: '17+',
-      description: 'giải thưởng và chứng nhận'
-    }
+      number: "17+",
+      description: "giải thưởng và chứng nhận",
+    },
   ];
 
   return (
-    <section className="w-full py-16 md:py-24 pb-32 md:pb-40 lg:pb-32 xl:pb-40 relative" style={{ backgroundColor: '#FFF9FB' }}>
+    <section
+      className="w-full py-16 md:py-24 pb-32 md:pb-40 lg:pb-32 xl:pb-40 relative"
+      style={{ backgroundColor: "#FFF9FB" }}
+    >
       <div className="max-w-9xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Title Section */}
         <div className="text-center mb-12 md:mb-16">
@@ -50,7 +56,7 @@ const Session4 = () => {
           <div className="text-gray-600 font-raleway-regular text-sm md:text-base mb-2">
             TẠI SAO LẠI LÀ CHÚNG TÔI
           </div>
-          
+
           {/* Main Title */}
           <h2 className="text-3xl md:text-4xl lg:text-5xl font-raleway-bold text-primary leading-tight">
             ĐÁNH GIÁ TỪ KHÁCH HÀNG
@@ -65,12 +71,12 @@ const Session4 = () => {
             <div className="absolute -top-4 -left-4 md:-top-6 md:-left-6 text-primary font-raleway-bold text-6xl md:text-8xl leading-none">
               "
             </div>
-            
+
             {/* Quote Text */}
             <p className="text-base md:text-lg lg:text-xl text-gray-800 font-raleway-regular italic leading-relaxed px-8 md:px-12 pt-6 md:pt-8 pb-4 md:pb-6 text-justify">
               {currentTestimonial.quote}
             </p>
-            
+
             {/* Closing Quote Mark */}
             <div className="absolute -bottom-2 -right-4 md:-bottom-4 md:-right-6 text-primary font-raleway-bold text-6xl md:text-8xl leading-none">
               "
@@ -85,12 +91,12 @@ const Session4 = () => {
               alt={currentTestimonial.name}
               className="w-16 h-16 md:w-20 md:h-20 rounded-full object-cover mb-4"
             />
-            
+
             {/* Name */}
             <h3 className="text-lg md:text-xl font-raleway-bold text-gray-800 mb-1">
               {currentTestimonial.name}
             </h3>
-            
+
             {/* Company */}
             <p className="text-sm md:text-base text-gray-600 font-raleway-regular mb-6">
               {currentTestimonial.company}
@@ -103,7 +109,9 @@ const Session4 = () => {
                   key={index}
                   onClick={() => setCurrentIndex(index)}
                   className={`w-2 h-2 rounded-full transition-colors duration-200 ${
-                    index === currentIndex ? 'bg-gray-800' : 'bg-gray-300 hover:bg-gray-400'
+                    index === currentIndex
+                      ? "bg-gray-800"
+                      : "bg-gray-300 hover:bg-gray-400"
                   }`}
                   aria-label={`Go to testimonial ${index + 1}`}
                 />
@@ -125,7 +133,7 @@ const Session4 = () => {
                   <div className="text-4xl md:text-5xl lg:text-6xl font-raleway-bold text-primary mb-2">
                     {achievement.number}
                   </div>
-                  
+
                   {/* Description */}
                   <div className="text-sm md:text-base lg:text-lg font-raleway-regular text-primary">
                     {achievement.description}
@@ -139,7 +147,7 @@ const Session4 = () => {
 
       {/* Achievement Cards - Desktop: Absolute positioned, overlapping */}
       <div className="hidden lg:block absolute bottom-0 left-0 right-0 transform translate-y-1/2">
-        <div className="max-w-8xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6 md:gap-10 lg:gap-16 xl:gap-20">
             {achievements.map((achievement, index) => (
               <div
@@ -150,7 +158,7 @@ const Session4 = () => {
                 <div className="text-4xl md:text-5xl lg:text-6xl font-raleway-bold text-primary mb-2">
                   {achievement.number}
                 </div>
-                
+
                 {/* Description */}
                 <div className="text-sm md:text-base lg:text-lg font-raleway-regular text-primary">
                   {achievement.description}
@@ -165,4 +173,3 @@ const Session4 = () => {
 };
 
 export default Session4;
-

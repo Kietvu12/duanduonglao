@@ -3,7 +3,7 @@ import session6Img from '../assets/session6_img.png';
 
 const Session6 = () => {
   return (
-    <section className="w-full bg-white pt-0 pb-0 relative min-h-screen">
+    <section className="max-w-7xl mx-auto bg-white pt-0 pb-0 relative">
       {/* Background Image */}
       <div className="absolute inset-0 overflow-hidden">
         <img
@@ -16,7 +16,7 @@ const Session6 = () => {
       {/* Overlay - On mobile, tablet, and small desktop, hidden on large desktop */}
       <div className="absolute inset-0 bg-black/30 xl:hidden z-[5]"></div>
       
-      <div className="max-w-8xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 pt-4 md:pt-6 lg:pt-8 pb-4 md:pb-6">
+      <div className="mx-auto px-4 sm:px-6 lg:px-8 relative z-10 pt-4 md:pt-6 lg:pt-8 pb-4 md:pb-6">
         {/* Title Section - Top Left */}
         <div className="pb-0">
           {/* Subtitle */}

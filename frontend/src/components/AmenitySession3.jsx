@@ -1,20 +1,22 @@
-import outside1 from '../assets/Outside1.png';
-import outside2 from '../assets/Outside2.png';
+import outside1 from "../assets/Outside1.png";
+import outside2 from "../assets/Outside2.png";
 
 const AmenitySession3 = () => {
   const outdoorSpaces = [
     {
       id: 1,
       image: outside1,
-      title: 'Outdoor Spaces',
-      description: 'Lorem ipsum dolor sit amet consectetur. Augue non malesuada placerat faucibus nam purus sem. Urna pulvinar porttitor dignissim congue pellentesque ac hac.'
+      title: "Khuôn Viên Ngoài Trời",
+      description:
+        "Khu vực đi dạo rộng rãi, thoáng mát với lối đi lát đá an toàn, phù hợp cho người cao tuổi vận động nhẹ nhàng mỗi ngày. Không gian được bao quanh bởi cây xanh, mang lại cảm giác thư thái và giúp cải thiện sức khỏe tinh thần.",
     },
     {
       id: 2,
       image: outside2,
-      title: 'Gardens',
-      description: 'Lorem ipsum dolor sit amet consectetur. Augue non malesuada placerat faucibus nam purus sem. Urna pulvinar porttitor dignissim congue pellentesque ac hac.'
-    }
+      title: "Khu Vườn Thư Giãn",
+      description:
+        "Khu vườn xanh mát với ghế nghỉ, tiểu cảnh và hoa theo mùa, là nơi lý tưởng để cư dân đọc sách, trò chuyện hoặc tận hưởng không khí trong lành. Không gian yên bình tạo cảm giác gần gũi với thiên nhiên, góp phần nâng cao chất lượng cuộc sống.",
+    },
   ];
 
   return (
@@ -22,7 +24,7 @@ const AmenitySession3 = () => {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Title */}
         <h2 className="text-4xl md:text-5xl lg:text-6xl font-raleway-bold text-gray-800 mb-12 md:mb-16 leading-tight">
-          DU LỊCH
+          KHUÔN VIÊN XANH
         </h2>
 
         {/* Cards Grid */}

@@ -1,35 +1,39 @@
-import session3Image from '../assets/session3.png';
+import session3Image from "../assets/session3.png";
 
 const Session3 = () => {
   const services = [
     {
       id: 1,
-      title: 'Chăm sóc cư dân',
-      description: 'Lorem ipsum dolor sit amet consectetur. Augue non malesuada placerat faucibus nam purus sem.',
-      numberPosition: 'right'
+      title: "Chăm sóc cư dân",
+      description:
+        "Chương trình chăm sóc toàn diện 24/7 với đội ngũ nhân viên được đào tạo chuyên nghiệp, luôn sẵn sàng hỗ trợ mọi nhu cầu của cư dân.",
+      numberPosition: "right",
     },
     {
       id: 2,
-      title: 'Điều dưỡng chuyên nghiệp',
-      description: 'Lorem ipsum dolor sit amet consectetur. Augue non malesuada placerat faucibus nam purus sem.',
-      numberPosition: 'right'
+      title: "Điều dưỡng chuyên nghiệp",
+      description:
+        "Dịch vụ điều dưỡng y tế chất lượng cao với bác sĩ và y tá giàu kinh nghiệm, đảm bảo sức khỏe và an toàn cho từng cư dân.",
+      numberPosition: "right",
     },
     {
       id: 3,
-      title: 'Đội ngũ chăm sóc',
-      description: 'Lorem ipsum dolor sit amet consectetur. Augue non malesuada placerat faucibus nam purus sem.',
-      numberPosition: 'left'
+      title: "Đội ngũ chăm sóc",
+      description:
+        "Nhân viên chăm sóc tận tâm, được tuyển chọn kỹ lưỡng và đào tạo bài bản về kỹ năng chăm sóc người cao tuổi với tình yêu thương.",
+      numberPosition: "left",
     },
     {
       id: 4,
-      title: 'Dinh dưỡng người cao tuổi',
-      description: 'Lorem ipsum dolor sit amet consectetur. Augue non malesuada placerat faucibus nam purus sem.',
-      numberPosition: 'left'
-    }
+      title: "Dinh dưỡng người cao tuổi",
+      description:
+        "Thực đơn dinh dưỡng khoa học được thiết kế riêng theo nhu cầu sức khỏe của từng cư dân, đảm bảo bữa ăn ngon miệng và đầy đủ dưỡng chất.",
+      numberPosition: "left",
+    },
   ];
 
   return (
-    <section className="w-full bg-white pt-20 md:pt-20 lg:pt-20 min-h-screen flex flex-col">
+    <section className="w-full bg-white pt-20 md:pt-20 lg:pt-20 flex flex-col">
       <div className="max-w-9xl mx-auto px-4 sm:px-6 lg:px-8 flex-1 flex flex-col">
         {/* Title Section */}
         <div className="text-center mb-12 md:mb-16">
@@ -37,12 +41,12 @@ const Session3 = () => {
           <div className="text-primary font-raleway-bold text-base md:text-lg uppercase tracking-wider mb-4">
             DỊCH VỤ
           </div>
-          
+
           {/* Main Title */}
           <h2 className="text-3xl md:text-4xl lg:text-5xl font-raleway-bold text-gray-800 leading-tight mb-2">
             TRẢI NGHIỆM TỐT NHẤT
           </h2>
-          
+
           {/* Subtitle */}
           <h3 className="text-3xl md:text-4xl lg:text-5xl font-raleway-bold text-gray-800 leading-tight">
             Ở MỌI DỊCH VỤ
@@ -50,12 +54,14 @@ const Session3 = () => {
         </div>
 
         {/* Image Section with Overlay Cards - Large Desktop (2xl+) */}
-        <div className="hidden 2xl:flex mt-auto justify-center items-center relative">
+        <div className="hidden 2xl:flex justify-center items-center relative">
           <div className="relative w-full max-w-6xl">
             <img
               src={session3Image}
               alt="Chăm sóc người cao tuổi"
               className="w-full h-auto"
+              loading="lazy"
+              decoding="async"
             />
 
             {/* Top Left Card */}
@@ -67,7 +73,7 @@ const Session3 = () => {
                 {services[0].description}
               </p>
               <div className="absolute bottom-3 right-3 text-primary font-raleway-bold text-3xl md:text-4xl">
-                {String(services[0].id).padStart(2, '0')}.
+                {String(services[0].id).padStart(2, "0")}.
               </div>
             </div>
 
@@ -80,7 +86,7 @@ const Session3 = () => {
                 {services[1].description}
               </p>
               <div className="absolute bottom-3 right-3 text-primary font-raleway-bold text-3xl md:text-4xl">
-                {String(services[1].id).padStart(2, '0')}.
+                {String(services[1].id).padStart(2, "0")}.
               </div>
             </div>
 
@@ -93,14 +99,14 @@ const Session3 = () => {
                 {services[2].description}
               </p>
               <div className="absolute bottom-3 left-3 text-primary font-raleway-bold text-3xl md:text-4xl">
-                {String(services[2].id).padStart(2, '0')}.
+                {String(services[2].id).padStart(2, "0")}.
               </div>
             </div>
 
             {/* Top Right Card */}
             <div className="absolute top-8 -right-40 md:top-12 md:-right-48 lg:top-16 lg:-right-56 bg-white/60 backdrop-blur-sm rounded-xl shadow-lg p-3 md:p-4 w-[400px] md:w-[480px] h-[160px] md:h-[180px]">
               <div className="absolute top-3 left-3 text-primary font-raleway-bold text-3xl md:text-4xl">
-                {String(services[3].id).padStart(2, '0')}.
+                {String(services[3].id).padStart(2, "0")}.
               </div>
               <h3 className="text-lg md:text-xl font-raleway-bold text-gray-800 mb-1 md:mb-1.5 mt-10 md:mt-12">
                 {services[3].title}
@@ -119,6 +125,8 @@ const Session3 = () => {
               src={session3Image}
               alt="Chăm sóc người cao tuổi"
               className="w-full h-auto"
+              loading="lazy"
+              decoding="async"
             />
 
             {/* Top Left Card */}
@@ -130,7 +138,7 @@ const Session3 = () => {
                 {services[0].description}
               </p>
               <div className="absolute bottom-2 right-2 text-primary font-raleway-bold text-2xl xl:text-3xl">
-                {String(services[0].id).padStart(2, '0')}.
+                {String(services[0].id).padStart(2, "0")}.
               </div>
             </div>
 
@@ -143,7 +151,7 @@ const Session3 = () => {
                 {services[1].description}
               </p>
               <div className="absolute bottom-2 right-2 text-primary font-raleway-bold text-2xl xl:text-3xl">
-                {String(services[1].id).padStart(2, '0')}.
+                {String(services[1].id).padStart(2, "0")}.
               </div>
             </div>
 
@@ -156,14 +164,14 @@ const Session3 = () => {
                 {services[2].description}
               </p>
               <div className="absolute bottom-2 left-2 text-primary font-raleway-bold text-2xl xl:text-3xl">
-                {String(services[2].id).padStart(2, '0')}.
+                {String(services[2].id).padStart(2, "0")}.
               </div>
             </div>
 
             {/* Top Right Card */}
             <div className="absolute top-4 -right-20 xl:top-6 xl:-right-24 bg-white/60 backdrop-blur-sm rounded-xl shadow-lg p-3 w-[280px] xl:w-[320px] h-[140px] xl:h-[160px]">
               <div className="absolute top-2 left-2 text-primary font-raleway-bold text-2xl xl:text-3xl">
-                {String(services[3].id).padStart(2, '0')}.
+                {String(services[3].id).padStart(2, "0")}.
               </div>
               <h3 className="text-base xl:text-lg font-raleway-bold text-gray-800 mb-1 mt-8 xl:mt-10">
                 {services[3].title}
@@ -186,7 +194,7 @@ const Session3 = () => {
                   className="bg-white/90 backdrop-blur-sm rounded-xl shadow-lg p-3 sm:p-4 relative w-full"
                 >
                   <div className="absolute top-3 sm:top-4 left-3 sm:left-4 text-primary font-raleway-bold text-xl sm:text-2xl">
-                    {String(service.id).padStart(2, '0')}.
+                    {String(service.id).padStart(2, "0")}.
                   </div>
                   <h3 className="text-base sm:text-lg font-raleway-bold text-gray-800 mb-2 ml-10 sm:ml-12">
                     {service.title}
@@ -198,7 +206,7 @@ const Session3 = () => {
               ))}
             </div>
           </div>
-          
+
           {/* Image */}
           <div className="flex justify-center items-center">
             <img
@@ -214,4 +222,3 @@ const Session3 = () => {
 };
 
 export default Session3;
-

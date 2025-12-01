@@ -1,63 +1,71 @@
-import aboutUsDoctor1 from '../assets/Aboutus_Doctor1.png';
+import aboutUsDoctor1 from "../assets/Aboutus_Doctor1.png";
 
 const AboutUsSession4 = () => {
   const staffMembers = [
     {
       id: 1,
-      name: 'John Doe',
-      designation: 'Staff Designation',
-      description: 'Lorem ipsum dolor sit amet consectetur. Augue non malesuada placerat faucibus nam purus sem. Urna pulvinar porttitor dignissim congue pellentesque ac hac. Viverra donec nulla id enim posuere donec morbi dolor.',
-      image: aboutUsDoctor1
+      name: "Nguyễn Minh Khang",
+      designation: "Bác sĩ Nội khoa – Giám đốc Y tế",
+      description:
+        "Với hơn 20 năm kinh nghiệm trong chăm sóc người cao tuổi, bác sĩ Khang luôn đặt sự an toàn và sức khỏe của các cụ lên hàng đầu. Anh phụ trách xây dựng phác đồ chăm sóc toàn diện và đào tạo đội ngũ y tế.",
+      image: aboutUsDoctor1,
     },
     {
       id: 2,
-      name: 'John Doe',
-      designation: 'Staff Designation',
-      description: 'Lorem ipsum dolor sit amet consectetur. Augue non malesuada placerat faucibus nam purus sem. Urna pulvinar porttitor dignissim congue pellentesque ac hac. Viverra donec nulla id enim posuere donec morbi dolor.',
-      image: aboutUsDoctor1
+      name: "Trần Thị Thu Hằng",
+      designation: "Điều dưỡng trưởng",
+      description:
+        "Điều dưỡng Hằng nổi tiếng với sự tận tâm và tinh thần trách nhiệm cao. Chị đảm bảo mọi cư dân đều được chăm sóc đúng giờ, đúng nhu cầu và đúng tình trạng sức khỏe.",
+      image: aboutUsDoctor1,
     },
     {
       id: 3,
-      name: 'John Doe',
-      designation: 'Staff Designation',
-      description: 'Lorem ipsum dolor sit amet consectetur. Augue non malesuada placerat faucibus nam purus sem. Urna pulvinar porttitor dignissim congue pellentesque ac hac. Viverra donec nulla id enim posuere donec morbi dolor.',
-      image: aboutUsDoctor1
+      name: "Phạm Anh Tú",
+      designation: "Chuyên viên Vật lý trị liệu",
+      description:
+        "Anh Tú có kinh nghiệm phục hồi vận động cho người cao tuổi, hỗ trợ trị liệu sau tai biến và các bệnh lý xương khớp. Anh luôn ân cần hướng dẫn từng bài tập phù hợp với thể trạng từng cụ.",
+      image: aboutUsDoctor1,
     },
     {
       id: 4,
-      name: 'John Doe',
-      designation: 'Staff Designation',
-      description: 'Lorem ipsum dolor sit amet consectetur. Augue non malesuada placerat faucibus nam purus sem. Urna pulvinar porttitor dignissim congue pellentesque ac hac. Viverra donec nulla id enim posuere donec morbi dolor.',
-      image: aboutUsDoctor1
+      name: "Lê Quỳnh Mai",
+      designation: "Chuyên gia Dinh dưỡng",
+      description:
+        "Chị Mai thiết kế chế độ ăn riêng cho từng cư dân, đảm bảo cân bằng dinh dưỡng và phù hợp với các bệnh lý như tiểu đường, huyết áp, xương khớp. Luôn cập nhật thực đơn theo mùa và nhu cầu sức khỏe.",
+      image: aboutUsDoctor1,
     },
     {
       id: 5,
-      name: 'John Doe',
-      designation: 'Staff Designation',
-      description: 'Lorem ipsum dolor sit amet consectetur. Augue non malesuada placerat faucibus nam purus sem. Urna pulvinar porttitor dignissim congue pellentesque ac hac. Viverra donec nulla id enim posuere donec morbi dolor.',
-      image: aboutUsDoctor1
+      name: "Hoàng Gia Bảo",
+      designation: "Nhân viên chăm sóc cao cấp",
+      description:
+        "Anh Bảo là người luôn mang đến cảm giác ấm áp và thân thiện. Anh hỗ trợ các cụ trong sinh hoạt hằng ngày, theo dõi sức khỏe cơ bản và luôn có mặt khi các cụ cần.",
+      image: aboutUsDoctor1,
     },
     {
       id: 6,
-      name: 'John Doe',
-      designation: 'Staff Designation',
-      description: 'Lorem ipsum dolor sit amet consectetur. Augue non malesuada placerat faucibus nam purus sem. Urna pulvinar porttitor dignissim congue pellentesque ac hac. Viverra donec nulla id enim posuere donec morbi dolor.',
-      image: aboutUsDoctor1
+      name: "Võ Thị Kim Ngân",
+      designation: "Chuyên viên Tâm lý trị liệu",
+      description:
+        "Chị Ngân thường xuyên trò chuyện, tham vấn và hỗ trợ tinh thần cho người cao tuổi, đặc biệt là các cụ có dấu hiệu trầm cảm, lo âu hoặc suy giảm trí nhớ.",
+      image: aboutUsDoctor1,
     },
     {
       id: 7,
-      name: 'John Doe',
-      designation: 'Staff Designation',
-      description: 'Lorem ipsum dolor sit amet consectetur. Augue non malesuada placerat faucibus nam purus sem. Urna pulvinar porttitor dignissim congue pellentesque ac hac. Viverra donec nulla id enim posuere donec morbi dolor.',
-      image: aboutUsDoctor1
+      name: "Đặng Quốc Huy",
+      designation: "Điều dưỡng hỗ trợ nội trú",
+      description:
+        "Anh Huy phụ trách theo dõi giấc ngủ, hỗ trợ di chuyển và kiểm tra sinh hiệu cho cư dân vào ban đêm. Sự tận tụy của anh giúp các cụ luôn cảm thấy an tâm.",
+      image: aboutUsDoctor1,
     },
     {
       id: 8,
-      name: 'John Doe',
-      designation: 'Staff Designation',
-      description: 'Lorem ipsum dolor sit amet consectetur. Augue non malesuada placerat faucibus nam purus sem. Urna pulvinar porttitor dignissim congue pellentesque ac hac. Viverra donec nulla id enim posuere donec morbi dolor.',
-      image: aboutUsDoctor1
-    }
+      name: "Ngô Thảo Vy",
+      designation: "Điều phối viên hoạt động",
+      description:
+        "Chị Vy tổ chức các hoạt động vui chơi, thể dục, giải trí và các sự kiện giao lưu hằng tuần giúp các cụ duy trì tinh thần lạc quan và kết nối cộng đồng.",
+      image: aboutUsDoctor1,
+    },
   ];
 
   return (

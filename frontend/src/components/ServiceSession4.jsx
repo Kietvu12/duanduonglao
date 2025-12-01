@@ -1,34 +1,38 @@
-import act1 from '../assets/act1.png';
-import act2 from '../assets/act2.png';
-import act3 from '../assets/act3.png';
-import act4 from '../assets/act4.png';
+import act1 from "../assets/act1.png";
+import act2 from "../assets/act2.png";
+import act3 from "../assets/act3.png";
+import act4 from "../assets/act4.png";
 
 const ServiceSession4 = () => {
   const activities = [
     {
       id: 1,
       image: act1,
-      title: 'Yoga',
-      description: 'Lorem ipsum dolor sit amet consectetur. Augue non malesuada placerat faucibus nam purus sem. Urna pulvinar porttitor dignissim congue pellentesque ac hac.'
+      title: "Yoga Thư Giãn",
+      description:
+        "Các buổi yoga nhẹ nhàng giúp người cao tuổi cải thiện sự dẻo dai, tăng cường hô hấp và mang lại cảm giác thư thái. Mỗi bài tập được hướng dẫn theo mức độ phù hợp với từng thể trạng.",
     },
     {
       id: 2,
       image: act2,
-      title: 'Board Games',
-      description: 'Lorem ipsum dolor sit amet consectetur. Augue non malesuada placerat faucibus nam purus sem. Urna pulvinar porttitor dignissim congue pellentesque ac hac.'
+      title: "Board Games – Kích Thích Trí Não",
+      description:
+        "Những trò chơi trí tuệ như cờ vua, cờ cá ngựa hay domino giúp duy trì sự nhanh nhạy tinh thần, đồng thời tạo không khí vui vẻ và gắn kết giữa các cư dân.",
     },
     {
       id: 3,
       image: act3,
-      title: 'Gardenning',
-      description: 'Lorem ipsum dolor sit amet consectetur. Augue non malesuada placerat faucibus nam purus sem. Urna pulvinar porttitor dignissim congue pellentesque ac hac.'
+      title: "Làm Vườn Thư Thái",
+      description:
+        "Hoạt động chăm sóc cây xanh, tưới hoa và trồng rau mang đến niềm vui nhỏ mỗi ngày. Đây là phương pháp trị liệu tinh thần hiệu quả, giúp nâng cao tâm trạng và cảm giác yêu đời.",
     },
     {
       id: 4,
       image: act4,
-      title: 'Indoor Games',
-      description: 'Lorem ipsum dolor sit amet consectetur. Augue non malesuada placerat faucibus nam purus sem. Urna pulvinar porttitor dignissim congue pellentesque ac hac.'
-    }
+      title: "Trò Chơi Trong Nhà",
+      description:
+        "Các hoạt động như vận động nhẹ, xem phim nhóm, hát cùng nhau hay trò chơi tập thể giúp cư dân duy trì sự năng động và tìm thấy niềm vui trong từng khoảnh khắc.",
+    },
   ];
 
   return (
