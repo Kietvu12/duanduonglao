@@ -1,3 +1,5 @@
+import AnimatedSection from "./AnimatedSection";
+
 const ServiceSession2 = ({ onServiceClick }) => {
   const services = [
     {
@@ -77,47 +79,56 @@ const ServiceSession2 = ({ onServiceClick }) => {
               onClick={() => onServiceClick && onServiceClick(service)}
             >
               {/* Left Column - Service Description (wider) */}
-              <div className="lg:col-span-2 space-y-4 md:space-y-6">
-                {/* Main Title */}
-                <h2 className="text-3xl md:text-4xl lg:text-5xl font-raleway-bold text-gray-800 leading-tight">
-                  {service.title}
-                </h2>
+              <AnimatedSection
+                delay={0}
+                animation="fadeLeft"
+                duration={800}
+                className="lg:col-span-2"
+              >
+                <div className="space-y-4 md:space-y-6">
+                  {/* Main Title */}
+                  <h2 className="text-3xl md:text-4xl lg:text-5xl font-raleway-bold text-gray-800 leading-tight">
+                    {service.title}
+                  </h2>
 
-                {/* Short Description */}
-                <p className="text-base md:text-lg text-gray-600 font-raleway-regular leading-relaxed">
-                  {service.shortDescription}
-                </p>
+                  {/* Short Description */}
+                  <p className="text-base md:text-lg text-gray-600 font-raleway-regular leading-relaxed">
+                    {service.shortDescription}
+                  </p>
 
-                {/* Subtitle */}
-                <h3 className="text-xl md:text-2xl font-raleway-bold text-gray-800 mt-6 md:mt-8">
-                  Chi tiết dịch vụ
-                </h3>
+                  {/* Subtitle */}
+                  <h3 className="text-xl md:text-2xl font-raleway-bold text-gray-800 mt-6 md:mt-8">
+                    Chi tiết dịch vụ
+                  </h3>
 
-                {/* Long Description */}
-                <p className="text-base md:text-lg text-gray-600 font-raleway-regular leading-relaxed">
-                  {service.serviceDetails}
-                </p>
-              </div>
+                  {/* Long Description */}
+                  <p className="text-base md:text-lg text-gray-600 font-raleway-regular leading-relaxed">
+                    {service.serviceDetails}
+                  </p>
+                </div>
+              </AnimatedSection>
 
               {/* Right Column - Service Offerings (narrower) */}
-              <div className="space-y-4">
-                {/* Title */}
-                <h3 className="text-xl md:text-2xl font-raleway-bold text-gray-800">
-                  Hạng mục cung cấp
-                </h3>
+              <AnimatedSection delay={100} animation="fadeRight" duration={800}>
+                <div className="space-y-4">
+                  {/* Title */}
+                  <h3 className="text-xl md:text-2xl font-raleway-bold text-gray-800">
+                    Hạng mục cung cấp
+                  </h3>
 
-                {/* List */}
-                <ul className="space-y-3">
-                  {service.offerings.map((offering, index) => (
-                    <li
-                      key={index}
-                      className="text-sm md:text-base text-gray-500 font-raleway-regular"
-                    >
-                      {offering}
-                    </li>
-                  ))}
-                </ul>
-              </div>
+                  {/* List */}
+                  <ul className="space-y-3">
+                    {service.offerings.map((offering, index) => (
+                      <li
+                        key={index}
+                        className="text-sm md:text-base text-gray-500 font-raleway-regular"
+                      >
+                        {offering}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              </AnimatedSection>
             </div>
           ))}
         </div>

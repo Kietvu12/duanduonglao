@@ -6,6 +6,7 @@ const AmenitySession2 = ({ onRoomClick }) => {
     {
       id: 1,
       image: bed1,
+      modelPath: "/models/room1.glb",
       title: "Phòng Riêng",
       description:
         "Không gian yên tĩnh và riêng tư, được bố trí tiện nghi để mang đến sự thoải mái tối đa cho cư dân. Mỗi phòng đều có giường tiêu chuẩn y tế, tủ đồ cá nhân, hệ thống chuông gọi khẩn và ánh sáng dễ chịu, giúp người cao tuổi nghỉ ngơi an toàn và thư thái.",
@@ -13,6 +14,7 @@ const AmenitySession2 = ({ onRoomClick }) => {
     {
       id: 2,
       image: bed2,
+      modelPath: "/models/room2.glb",
       title: "Phòng Bán Riêng",
       description:
         "Lựa chọn lý tưởng cho những cư dân thích sự kết nối và đồng hành. Phòng được chia thành các khu vực riêng biệt, đảm bảo sự riêng tư nhưng vẫn tạo điều kiện sinh hoạt thân thiện và ấm áp. Không gian rộng rãi, sạch sẽ và được chăm sóc hằng ngày.",

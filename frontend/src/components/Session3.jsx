@@ -1,4 +1,5 @@
 import session3Image from "../assets/session3.png";
+import AnimatedSection from "./AnimatedSection";
 
 const Session3 = () => {
   const services = [
@@ -65,56 +66,84 @@ const Session3 = () => {
             />
 
             {/* Top Left Card */}
-            <div className="absolute top-32 -left-40 md:top-40 md:-left-48 lg:top-48 lg:-left-56 bg-white/60 backdrop-blur-sm rounded-xl shadow-lg p-3 md:p-4 w-[400px] md:w-[480px] h-[160px] md:h-[180px]">
-              <h3 className="text-lg md:text-xl font-raleway-bold text-gray-800 mb-1 md:mb-1.5">
-                {services[0].title}
-              </h3>
-              <p className="text-sm md:text-base text-gray-600 font-raleway-regular leading-relaxed mb-2">
-                {services[0].description}
-              </p>
-              <div className="absolute bottom-3 right-3 text-primary font-raleway-bold text-3xl md:text-4xl">
-                {String(services[0].id).padStart(2, "0")}.
+            <AnimatedSection
+              delay={0}
+              animation="fadeLeft"
+              duration={800}
+              className="absolute top-32 -left-40 md:top-40 md:-left-48 lg:top-48 lg:-left-56"
+            >
+              <div className="bg-white/60 backdrop-blur-sm rounded-xl shadow-lg p-3 md:p-4 w-[400px] md:w-[480px] h-[160px] md:h-[180px]">
+                <h3 className="text-lg md:text-xl font-raleway-bold text-gray-800 mb-1 md:mb-1.5">
+                  {services[0].title}
+                </h3>
+                <p className="text-sm md:text-base text-gray-600 font-raleway-regular leading-relaxed mb-2">
+                  {services[0].description}
+                </p>
+                <div className="absolute bottom-3 right-3 text-primary font-raleway-bold text-3xl md:text-4xl">
+                  {String(services[0].id).padStart(2, "0")}.
+                </div>
               </div>
-            </div>
+            </AnimatedSection>
 
             {/* Bottom Left Card */}
-            <div className="absolute bottom-8 -left-40 md:bottom-12 md:-left-48 lg:bottom-16 lg:-left-56 bg-white/60 backdrop-blur-sm rounded-xl shadow-lg p-3 md:p-4 w-[400px] md:w-[480px] h-[160px] md:h-[180px]">
-              <h3 className="text-lg md:text-xl font-raleway-bold text-gray-800 mb-1 md:mb-1.5">
-                {services[1].title}
-              </h3>
-              <p className="text-sm md:text-base text-gray-600 font-raleway-regular leading-relaxed mb-2">
-                {services[1].description}
-              </p>
-              <div className="absolute bottom-3 right-3 text-primary font-raleway-bold text-3xl md:text-4xl">
-                {String(services[1].id).padStart(2, "0")}.
+            <AnimatedSection
+              delay={150}
+              animation="fadeLeft"
+              duration={800}
+              className="absolute bottom-8 -left-40 md:bottom-12 md:-left-48 lg:bottom-16 lg:-left-56"
+            >
+              <div className="bg-white/60 backdrop-blur-sm rounded-xl shadow-lg p-3 md:p-4 w-[400px] md:w-[480px] h-[160px] md:h-[180px]">
+                <h3 className="text-lg md:text-xl font-raleway-bold text-gray-800 mb-1 md:mb-1.5">
+                  {services[1].title}
+                </h3>
+                <p className="text-sm md:text-base text-gray-600 font-raleway-regular leading-relaxed mb-2">
+                  {services[1].description}
+                </p>
+                <div className="absolute bottom-3 right-3 text-primary font-raleway-bold text-3xl md:text-4xl">
+                  {String(services[1].id).padStart(2, "0")}.
+                </div>
               </div>
-            </div>
+            </AnimatedSection>
 
             {/* Bottom Right Card */}
-            <div className="absolute bottom-32 -right-40 md:bottom-40 md:-right-48 lg:bottom-48 lg:-right-56 bg-white/60 backdrop-blur-sm rounded-xl shadow-lg p-3 md:p-4 w-[400px] md:w-[480px] h-[160px] md:h-[180px]">
-              <h3 className="text-lg md:text-xl font-raleway-bold text-gray-800 mb-1 md:mb-1.5">
-                {services[2].title}
-              </h3>
-              <p className="text-sm md:text-base text-gray-600 font-raleway-regular leading-relaxed mb-2">
-                {services[2].description}
-              </p>
-              <div className="absolute bottom-3 left-3 text-primary font-raleway-bold text-3xl md:text-4xl">
-                {String(services[2].id).padStart(2, "0")}.
+            <AnimatedSection
+              delay={100}
+              animation="fadeRight"
+              duration={800}
+              className="absolute bottom-32 -right-40 md:bottom-40 md:-right-48 lg:bottom-48 lg:-right-56"
+            >
+              <div className="bg-white/60 backdrop-blur-sm rounded-xl shadow-lg p-3 md:p-4 w-[400px] md:w-[480px] h-[160px] md:h-[180px]">
+                <h3 className="text-lg md:text-xl font-raleway-bold text-gray-800 mb-1 md:mb-1.5">
+                  {services[2].title}
+                </h3>
+                <p className="text-sm md:text-base text-gray-600 font-raleway-regular leading-relaxed mb-2">
+                  {services[2].description}
+                </p>
+                <div className="absolute bottom-3 left-3 text-primary font-raleway-bold text-3xl md:text-4xl">
+                  {String(services[2].id).padStart(2, "0")}.
+                </div>
               </div>
-            </div>
+            </AnimatedSection>
 
             {/* Top Right Card */}
-            <div className="absolute top-8 -right-40 md:top-12 md:-right-48 lg:top-16 lg:-right-56 bg-white/60 backdrop-blur-sm rounded-xl shadow-lg p-3 md:p-4 w-[400px] md:w-[480px] h-[160px] md:h-[180px]">
-              <div className="absolute top-3 left-3 text-primary font-raleway-bold text-3xl md:text-4xl">
-                {String(services[3].id).padStart(2, "0")}.
+            <AnimatedSection
+              delay={0}
+              animation="fadeRight"
+              duration={800}
+              className="absolute top-8 -right-40 md:top-12 md:-right-48 lg:top-16 lg:-right-56"
+            >
+              <div className="bg-white/60 backdrop-blur-sm rounded-xl shadow-lg p-3 md:p-4 w-[400px] md:w-[480px] h-[160px] md:h-[180px]">
+                <div className="absolute top-3 left-3 text-primary font-raleway-bold text-3xl md:text-4xl">
+                  {String(services[3].id).padStart(2, "0")}.
+                </div>
+                <h3 className="text-lg md:text-xl font-raleway-bold text-gray-800 mb-1 md:mb-1.5 mt-10 md:mt-12">
+                  {services[3].title}
+                </h3>
+                <p className="text-sm md:text-base text-gray-600 font-raleway-regular leading-relaxed mb-2">
+                  {services[3].description}
+                </p>
               </div>
-              <h3 className="text-lg md:text-xl font-raleway-bold text-gray-800 mb-1 md:mb-1.5 mt-10 md:mt-12">
-                {services[3].title}
-              </h3>
-              <p className="text-sm md:text-base text-gray-600 font-raleway-regular leading-relaxed mb-2">
-                {services[3].description}
-              </p>
-            </div>
+            </AnimatedSection>
           </div>
         </div>
 
@@ -130,56 +159,84 @@ const Session3 = () => {
             />
 
             {/* Top Left Card */}
-            <div className="absolute top-16 -left-20 xl:top-20 xl:-left-24 bg-white/60 backdrop-blur-sm rounded-xl shadow-lg p-3 w-[280px] xl:w-[320px] h-[140px] xl:h-[160px]">
-              <h3 className="text-base xl:text-lg font-raleway-bold text-gray-800 mb-1">
-                {services[0].title}
-              </h3>
-              <p className="text-xs xl:text-sm text-gray-600 font-raleway-regular leading-relaxed mb-2">
-                {services[0].description}
-              </p>
-              <div className="absolute bottom-2 right-2 text-primary font-raleway-bold text-2xl xl:text-3xl">
-                {String(services[0].id).padStart(2, "0")}.
+            <AnimatedSection
+              delay={0}
+              animation="fadeLeft"
+              duration={800}
+              className="absolute top-16 -left-20 xl:top-20 xl:-left-24"
+            >
+              <div className="bg-white/60 backdrop-blur-sm rounded-xl shadow-lg p-3 w-[280px] xl:w-[320px] h-[140px] xl:h-[160px]">
+                <h3 className="text-base xl:text-lg font-raleway-bold text-gray-800 mb-1">
+                  {services[0].title}
+                </h3>
+                <p className="text-xs xl:text-sm text-gray-600 font-raleway-regular leading-relaxed mb-2">
+                  {services[0].description}
+                </p>
+                <div className="absolute bottom-2 right-2 text-primary font-raleway-bold text-2xl xl:text-3xl">
+                  {String(services[0].id).padStart(2, "0")}.
+                </div>
               </div>
-            </div>
+            </AnimatedSection>
 
             {/* Bottom Left Card */}
-            <div className="absolute bottom-4 -left-20 xl:bottom-6 xl:-left-24 bg-white/60 backdrop-blur-sm rounded-xl shadow-lg p-3 w-[280px] xl:w-[320px] h-[140px] xl:h-[160px]">
-              <h3 className="text-base xl:text-lg font-raleway-bold text-gray-800 mb-1">
-                {services[1].title}
-              </h3>
-              <p className="text-xs xl:text-sm text-gray-600 font-raleway-regular leading-relaxed mb-2">
-                {services[1].description}
-              </p>
-              <div className="absolute bottom-2 right-2 text-primary font-raleway-bold text-2xl xl:text-3xl">
-                {String(services[1].id).padStart(2, "0")}.
+            <AnimatedSection
+              delay={150}
+              animation="fadeLeft"
+              duration={800}
+              className="absolute bottom-4 -left-20 xl:bottom-6 xl:-left-24"
+            >
+              <div className="bg-white/60 backdrop-blur-sm rounded-xl shadow-lg p-3 w-[280px] xl:w-[320px] h-[140px] xl:h-[160px]">
+                <h3 className="text-base xl:text-lg font-raleway-bold text-gray-800 mb-1">
+                  {services[1].title}
+                </h3>
+                <p className="text-xs xl:text-sm text-gray-600 font-raleway-regular leading-relaxed mb-2">
+                  {services[1].description}
+                </p>
+                <div className="absolute bottom-2 right-2 text-primary font-raleway-bold text-2xl xl:text-3xl">
+                  {String(services[1].id).padStart(2, "0")}.
+                </div>
               </div>
-            </div>
+            </AnimatedSection>
 
             {/* Bottom Right Card */}
-            <div className="absolute bottom-16 -right-20 xl:bottom-20 xl:-right-24 bg-white/60 backdrop-blur-sm rounded-xl shadow-lg p-3 w-[280px] xl:w-[320px] h-[140px] xl:h-[160px]">
-              <h3 className="text-base xl:text-lg font-raleway-bold text-gray-800 mb-1">
-                {services[2].title}
-              </h3>
-              <p className="text-xs xl:text-sm text-gray-600 font-raleway-regular leading-relaxed mb-2">
-                {services[2].description}
-              </p>
-              <div className="absolute bottom-2 left-2 text-primary font-raleway-bold text-2xl xl:text-3xl">
-                {String(services[2].id).padStart(2, "0")}.
+            <AnimatedSection
+              delay={100}
+              animation="fadeRight"
+              duration={800}
+              className="absolute bottom-16 -right-20 xl:bottom-20 xl:-right-24"
+            >
+              <div className="bg-white/60 backdrop-blur-sm rounded-xl shadow-lg p-3 w-[280px] xl:w-[320px] h-[140px] xl:h-[160px]">
+                <h3 className="text-base xl:text-lg font-raleway-bold text-gray-800 mb-1">
+                  {services[2].title}
+                </h3>
+                <p className="text-xs xl:text-sm text-gray-600 font-raleway-regular leading-relaxed mb-2">
+                  {services[2].description}
+                </p>
+                <div className="absolute bottom-2 left-2 text-primary font-raleway-bold text-2xl xl:text-3xl">
+                  {String(services[2].id).padStart(2, "0")}.
+                </div>
               </div>
-            </div>
+            </AnimatedSection>
 
             {/* Top Right Card */}
-            <div className="absolute top-4 -right-20 xl:top-6 xl:-right-24 bg-white/60 backdrop-blur-sm rounded-xl shadow-lg p-3 w-[280px] xl:w-[320px] h-[140px] xl:h-[160px]">
-              <div className="absolute top-2 left-2 text-primary font-raleway-bold text-2xl xl:text-3xl">
-                {String(services[3].id).padStart(2, "0")}.
+            <AnimatedSection
+              delay={0}
+              animation="fadeRight"
+              duration={800}
+              className="absolute top-4 -right-20 xl:top-6 xl:-right-24"
+            >
+              <div className="bg-white/60 backdrop-blur-sm rounded-xl shadow-lg p-3 w-[280px] xl:w-[320px] h-[140px] xl:h-[160px]">
+                <div className="absolute top-2 left-2 text-primary font-raleway-bold text-2xl xl:text-3xl">
+                  {String(services[3].id).padStart(2, "0")}.
+                </div>
+                <h3 className="text-base xl:text-lg font-raleway-bold text-gray-800 mb-1 mt-8 xl:mt-10">
+                  {services[3].title}
+                </h3>
+                <p className="text-xs xl:text-sm text-gray-600 font-raleway-regular leading-relaxed mb-2">
+                  {services[3].description}
+                </p>
               </div>
-              <h3 className="text-base xl:text-lg font-raleway-bold text-gray-800 mb-1 mt-8 xl:mt-10">
-                {services[3].title}
-              </h3>
-              <p className="text-xs xl:text-sm text-gray-600 font-raleway-regular leading-relaxed mb-2">
-                {services[3].description}
-              </p>
-            </div>
+            </AnimatedSection>
           </div>
         </div>
 

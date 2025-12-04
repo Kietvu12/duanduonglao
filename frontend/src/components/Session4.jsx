@@ -1,5 +1,6 @@
 import { useState } from "react";
 import avatarImage from "../assets/avatar_session4.png";
+import AnimatedSection from "./AnimatedSection";
 
 const Session4 = () => {
   const testimonials = [
@@ -121,32 +122,39 @@ const Session4 = () => {
         </div>
 
         {/* Achievement Cards - Mobile and Tablet: Inside section */}
-        <div className="lg:hidden mt-12 md:mt-16">
-          <div className="max-w-8xl mx-auto">
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6 md:gap-10">
-              {achievements.map((achievement, index) => (
-                <div
-                  key={index}
-                  className="bg-white rounded-xl shadow-lg p-6 md:p-8 text-center w-full max-w-sm mx-auto"
-                >
-                  {/* Number */}
-                  <div className="text-4xl md:text-5xl lg:text-6xl font-raleway-bold text-primary mb-2">
-                    {achievement.number}
-                  </div>
+        <AnimatedSection delay={0} animation="fadeDown" duration={800}>
+          <div className="lg:hidden mt-12 md:mt-16">
+            <div className="max-w-8xl mx-auto">
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-6 md:gap-10">
+                {achievements.map((achievement, index) => (
+                  <div
+                    key={index}
+                    className="bg-white rounded-xl shadow-lg p-6 md:p-8 text-center w-full max-w-sm mx-auto"
+                  >
+                    {/* Number */}
+                    <div className="text-4xl md:text-5xl lg:text-6xl font-raleway-bold text-primary mb-2">
+                      {achievement.number}
+                    </div>
 
-                  {/* Description */}
-                  <div className="text-sm md:text-base lg:text-lg font-raleway-regular text-primary">
-                    {achievement.description}
+                    {/* Description */}
+                    <div className="text-sm md:text-base lg:text-lg font-raleway-regular text-primary">
+                      {achievement.description}
+                    </div>
                   </div>
-                </div>
-              ))}
+                ))}
+              </div>
             </div>
           </div>
-        </div>
+        </AnimatedSection>
       </div>
 
       {/* Achievement Cards - Desktop: Absolute positioned, overlapping */}
-      <div className="hidden lg:block absolute bottom-0 left-0 right-0 transform translate-y-1/2">
+      <AnimatedSection
+        delay={0}
+        animation="fadeDown"
+        duration={800}
+        className="hidden lg:block absolute bottom-0 left-0 right-0 transform translate-y-1/2"
+      >
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6 md:gap-10 lg:gap-16 xl:gap-20">
             {achievements.map((achievement, index) => (
@@ -167,7 +175,7 @@ const Session4 = () => {
             ))}
           </div>
         </div>
-      </div>
+      </AnimatedSection>
     </section>
   );
 };

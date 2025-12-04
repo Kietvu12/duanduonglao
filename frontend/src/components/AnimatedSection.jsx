@@ -1,6 +1,13 @@
 import { useState, useEffect, useRef } from "react";
 
-const AnimatedSection = ({ children, delay = 0, className = "" }) => {
+const AnimatedSection = ({
+  children,
+  delay = 0,
+  className = "",
+  animation = "fadeUp", // fadeUp, fadeDown, fadeLeft, fadeRight, scale, fade
+  duration = 700,
+  threshold = 0.1,
+}) => {
   const [isVisible, setIsVisible] = useState(false);
   const sectionRef = useRef(null);
   const hasAnimated = useRef(false);
@@ -25,8 +32,8 @@ const AnimatedSection = ({ children, delay = 0, className = "" }) => {
         });
       },
       {
-        threshold: 0.05,
-        rootMargin: "0px 0px -100px 0px",
+        threshold: threshold,
+        rootMargin: "0px 0px -50px 0px",
       }
     );
 
@@ -40,14 +47,49 @@ const AnimatedSection = ({ children, delay = 0, className = "" }) => {
         observer.unobserve(currentRef);
       }
     };
-  }, [delay]);
+  }, [delay, threshold]);
+
+  const getAnimationClasses = () => {
+    const baseClasses = `will-change-transform transition-all ease-out ${className}`;
+
+    if (!isVisible) {
+      switch (animation) {
+        case "fadeUp":
+          return `${baseClasses} opacity-0 translate-y-8`;
+        case "fadeDown":
+          return `${baseClasses} opacity-0 -translate-y-8`;
+        case "fadeLeft":
+          return `${baseClasses} opacity-0 -translate-x-8`;
+        case "fadeRight":
+          return `${baseClasses} opacity-0 translate-x-8`;
+        case "scale":
+          return `${baseClasses} opacity-0 scale-95`;
+        case "fade":
+          return `${baseClasses} opacity-0`;
+        default:
+          return `${baseClasses} opacity-0 translate-y-8`;
+      }
+    } else {
+      switch (animation) {
+        case "fadeUp":
+        case "fadeDown":
+        case "fadeLeft":
+        case "fadeRight":
+        case "fade":
+          return `${baseClasses} opacity-100 translate-x-0 translate-y-0`;
+        case "scale":
+          return `${baseClasses} opacity-100 scale-100`;
+        default:
+          return `${baseClasses} opacity-100 translate-y-0`;
+      }
+    }
+  };
 
   return (
     <div
       ref={sectionRef}
-      className={`will-change-transform transition-all duration-500 ease-out ${
-        isVisible ? "opacity-100 translate-y-0" : "opacity-0 translate-y-4"
-      } ${className}`}
+      className={getAnimationClasses()}
+      style={{ transitionDuration: `${duration}ms` }}
     >
       {children}
     </div>
