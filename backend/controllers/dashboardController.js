@@ -40,21 +40,8 @@ export const getDashboard = async (req, res, next) => {
        AND trang_thai IN ('cho_xac_nhan', 'da_xac_nhan')`
     );
 
-    // Recent vital signs alerts (abnormal values)
-    const [vitalSignsAlerts] = await pool.execute(
-      `SELECT css.*, bn.ho_ten
-       FROM chi_so_sinh_ton css
-       JOIN benh_nhan bn ON css.id_benh_nhan = bn.id
-       WHERE DATE(css.thoi_gian) = CURDATE()
-       AND (
-         (huyet_ap_tam_thu < 90 OR huyet_ap_tam_thu > 140 OR huyet_ap_tam_truong < 60 OR huyet_ap_tam_truong > 90)
-         OR (nhip_tim < 60 OR nhip_tim > 100)
-         OR (spo2 < 95)
-         OR (nhiet_do < 36 OR nhiet_do > 37.5)
-       )
-       ORDER BY css.thoi_gian DESC
-       LIMIT 10`
-    );
+    // Recent vital signs alerts (abnormal values) - Đã xóa vì không còn bảng chi_so_sinh_ton
+    const vitalSignsAlerts = [];
 
     // Upcoming events
     const [upcomingEvents] = await pool.execute(

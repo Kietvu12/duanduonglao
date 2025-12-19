@@ -7,38 +7,58 @@ import { AutoFocusPlugin } from '@lexical/react/LexicalAutoFocusPlugin';
 import { LinkPlugin } from '@lexical/react/LexicalLinkPlugin';
 import { ListPlugin } from '@lexical/react/LexicalListPlugin';
 import { LexicalErrorBoundary } from '@lexical/react/LexicalErrorBoundary';
-import { HeadingNode, QuoteNode } from '@lexical/rich-text';
-import { ListItemNode, ListNode } from '@lexical/list';
-import { LinkNode } from '@lexical/link';
+import { HeadingNode, QuoteNode, $createHeadingNode, $createQuoteNode } from '@lexical/rich-text';
+import { $isHeadingNode } from '@lexical/rich-text';
+import { ListItemNode, ListNode, INSERT_UNORDERED_LIST_COMMAND, INSERT_ORDERED_LIST_COMMAND, REMOVE_LIST_COMMAND } from '@lexical/list';
+import { LinkNode, $createLinkNode } from '@lexical/link';
 import { $generateHtmlFromNodes, $generateNodesFromDOM } from '@lexical/html';
+import { $isImageNode } from './ImageNode';
 import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext';
-import { $getRoot, $insertNodes, $isParagraphNode } from 'lexical';
+import { $getRoot, $insertNodes, $isParagraphNode, $getSelection, $isRangeSelection, FORMAT_TEXT_COMMAND, FORMAT_ELEMENT_COMMAND, $createTextNode } from 'lexical';
 import { $createParagraphNode } from 'lexical';
 import { ImageNode, $createImageNode } from './ImageNode';
 import { uploadAPI } from '../services/api';
+import { normalizeImageUrl } from '../utils/imageUtils';
 import './RichTextEditor.css';
+
+// Helper function to normalize HTML for comparison
+function normalizeHTML(html) {
+  if (!html) return '';
+  const tempDiv = document.createElement('div');
+  tempDiv.innerHTML = html;
+  return tempDiv.innerHTML;
+}
 
 // Toolbar component
 function ToolbarPlugin() {
   const [editor] = useLexicalComposerContext();
 
-  const formatText = (command) => {
-    // Use contentEditable commands (still works with Lexical's ContentEditable)
-    document.execCommand(command, false, null);
+  const formatText = (format) => {
+    editor.dispatchCommand(FORMAT_TEXT_COMMAND, format);
   };
 
   const insertHeading = (level) => {
-    formatText('formatBlock');
-    // Create heading element
-    const selection = window.getSelection();
-    if (selection && selection.rangeCount > 0) {
-      const range = selection.getRangeAt(0);
-      const heading = document.createElement(`h${level}`);
-      const contents = range.extractContents();
-      heading.appendChild(contents);
-      range.insertNode(heading);
-      range.collapse(false);
-    }
+    editor.update(() => {
+      const selection = $getSelection();
+      if ($isRangeSelection(selection)) {
+        const nodes = selection.getNodes();
+        if (nodes.length > 0) {
+          const firstNode = nodes[0];
+          if ($isHeadingNode(firstNode)) {
+            // If already a heading, change its level
+            firstNode.setTag(`h${level}`);
+          } else {
+            // Wrap selected content in heading
+            const heading = $createHeadingNode(`h${level}`);
+            selection.insertNodes([heading]);
+          }
+        } else {
+          // No selection, just insert heading
+          const heading = $createHeadingNode(`h${level}`);
+          selection.insertNodes([heading]);
+        }
+      }
+    });
   };
 
   const insertImage = async () => {
@@ -64,11 +84,19 @@ function ToolbarPlugin() {
 
       try {
         const response = await uploadAPI.uploadMedia(file);
-        const imageUrl = response.data.url;
+        let imageUrl = response.data.url;
+        
+        // Normalize image URL to ensure it works correctly
+        const normalizedUrl = normalizeImageUrl(imageUrl);
+        if (normalizedUrl) {
+          imageUrl = normalizedUrl;
+        }
+
+        console.log('Uploaded image URL:', imageUrl);
 
         // Insert image using Lexical ImageNode
         editor.update(() => {
-          const imageNode = $createImageNode(imageUrl, 'Uploaded image');
+          const imageNode = $createImageNode(imageUrl, 'image');
           const root = $getRoot();
           
           // Get the last child
@@ -95,23 +123,35 @@ function ToolbarPlugin() {
   const insertLink = () => {
     const url = prompt('Nhập URL:');
     if (url) {
-      formatText('createLink');
-      // The createLink command will prompt, but we can also set it manually
-      const selection = window.getSelection();
-      if (selection && selection.rangeCount > 0) {
-        const range = selection.getRangeAt(0);
-        const link = document.createElement('a');
-        link.href = url;
-        link.target = '_blank';
-        const contents = range.extractContents();
-        link.appendChild(contents);
-        range.insertNode(link);
-      }
+      editor.update(() => {
+        const selection = $getSelection();
+        if ($isRangeSelection(selection) && !selection.isCollapsed()) {
+          const linkNode = $createLinkNode(url, { target: '_blank' });
+          selection.insertNodes([linkNode]);
+        }
+      });
     }
+  };
+
+  const insertQuote = () => {
+    editor.update(() => {
+      const selection = $getSelection();
+      if ($isRangeSelection(selection)) {
+        const quote = $createQuoteNode();
+        selection.insertNodes([quote]);
+      }
+    });
+  };
+
+  const formatAlignment = (alignment) => {
+    editor.dispatchCommand(FORMAT_ELEMENT_COMMAND, alignment);
   };
 
   return (
     <div className="toolbar">
+      <div className="toolbar-hint" style={{ fontSize: '12px', color: '#666', padding: '0 8px', fontStyle: 'italic' }}>
+        💡 Mẹo: Bạn có thể paste ảnh trực tiếp vào editor (Ctrl+V)
+      </div>
       <div className="toolbar-group">
         <button type="button" onClick={() => insertHeading(1)} className="toolbar-btn" title="Heading 1">
           H1
@@ -133,32 +173,42 @@ function ToolbarPlugin() {
         <button type="button" onClick={() => formatText('underline')} className="toolbar-btn" title="Underline">
           <u>U</u>
         </button>
-        <button type="button" onClick={() => formatText('strikeThrough')} className="toolbar-btn" title="Strikethrough">
+        <button type="button" onClick={() => formatText('strikethrough')} className="toolbar-btn" title="Strikethrough">
           <s>S</s>
         </button>
       </div>
       <div className="toolbar-group">
-        <button type="button" onClick={() => formatText('justifyLeft')} className="toolbar-btn" title="Align Left">
+        <button type="button" onClick={() => formatAlignment('left')} className="toolbar-btn" title="Align Left">
           ⬅
         </button>
-        <button type="button" onClick={() => formatText('justifyCenter')} className="toolbar-btn" title="Align Center">
+        <button type="button" onClick={() => formatAlignment('center')} className="toolbar-btn" title="Align Center">
           ⬌
         </button>
-        <button type="button" onClick={() => formatText('justifyRight')} className="toolbar-btn" title="Align Right">
+        <button type="button" onClick={() => formatAlignment('right')} className="toolbar-btn" title="Align Right">
           ➡
         </button>
-        <button type="button" onClick={() => formatText('justifyFull')} className="toolbar-btn" title="Justify">
+        <button type="button" onClick={() => formatAlignment('justify')} className="toolbar-btn" title="Justify">
           ⬌⬌
         </button>
       </div>
       <div className="toolbar-group">
-        <button type="button" onClick={() => formatText('insertUnorderedList')} className="toolbar-btn" title="Bullet List">
+        <button 
+          type="button" 
+          onClick={() => editor.dispatchCommand(INSERT_UNORDERED_LIST_COMMAND, undefined)} 
+          className="toolbar-btn" 
+          title="Bullet List"
+        >
           •
         </button>
-        <button type="button" onClick={() => formatText('insertOrderedList')} className="toolbar-btn" title="Numbered List">
+        <button 
+          type="button" 
+          onClick={() => editor.dispatchCommand(INSERT_ORDERED_LIST_COMMAND, undefined)} 
+          className="toolbar-btn" 
+          title="Numbered List"
+        >
           1.
         </button>
-        <button type="button" onClick={() => formatText('formatBlock')} className="toolbar-btn" title="Quote">
+        <button type="button" onClick={insertQuote} className="toolbar-btn" title="Quote">
           "
         </button>
       </div>
@@ -175,10 +225,9 @@ function ToolbarPlugin() {
 }
 
 // Plugin to sync editor content with parent component
-function OnChangePlugin({ onChange }) {
+function OnChangePlugin({ onChange, editorContentRef }) {
   const [editor] = useLexicalComposerContext();
   const timeoutRef = useRef(null);
-  const contentEditableRef = useRef(null);
 
   useEffect(() => {
     const handleChange = () => {
@@ -188,73 +237,173 @@ function OnChangePlugin({ onChange }) {
       }
       // Debounce to avoid too many updates
       timeoutRef.current = setTimeout(() => {
-        // Get HTML directly from contentEditable element
-        if (contentEditableRef.current) {
-          const html = contentEditableRef.current.innerHTML;
-          onChange(html);
-        } else {
-          // Fallback: try to get from editor state
-          editor.getEditorState().read(() => {
-            try {
-              const htmlString = $generateHtmlFromNodes(editor, null);
-              onChange(htmlString);
-            } catch (e) {
-              // If that fails, get from DOM
-              const editorElement = editor.getRootElement();
-              if (editorElement) {
-                const contentEditable = editorElement.querySelector('[contenteditable="true"]');
-                if (contentEditable) {
-                  onChange(contentEditable.innerHTML);
-                }
-              }
+        // Get HTML from editor state using Lexical API
+        editor.getEditorState().read(() => {
+          try {
+            const htmlString = $generateHtmlFromNodes(editor, null);
+            
+            // Update ref to track current editor content
+            if (editorContentRef) {
+              editorContentRef.current = htmlString;
             }
-          });
-        }
+            onChange(htmlString);
+          } catch (e) {
+            console.error('Error generating HTML:', e);
+          }
+        });
       }, 150);
     };
 
-    // Get contentEditable element
-    const editorElement = editor.getRootElement();
-    if (editorElement) {
-      const contentEditable = editorElement.querySelector('[contenteditable="true"]');
-      if (contentEditable) {
-        contentEditableRef.current = contentEditable;
-        contentEditable.addEventListener('input', handleChange);
-        contentEditable.addEventListener('paste', handleChange);
+    // Listen to Lexical updates only
+    const removeListener = editor.registerUpdateListener(({ editorState, prevEditorState }) => {
+      // Only trigger if editor state actually changed
+      if (editorState !== prevEditorState) {
+        editorState.read(() => {
+          handleChange();
+        });
       }
-    }
-
-    // Also listen to Lexical updates
-    const removeListener = editor.registerUpdateListener(({ editorState }) => {
-      editorState.read(() => {
-        handleChange();
-      });
     });
 
     return () => {
-      if (contentEditableRef.current) {
-        contentEditableRef.current.removeEventListener('input', handleChange);
-        contentEditableRef.current.removeEventListener('paste', handleChange);
-      }
       removeListener();
       if (timeoutRef.current) {
         clearTimeout(timeoutRef.current);
       }
     };
-  }, [editor, onChange]);
+  }, [editor, onChange, editorContentRef]);
+
+  return null;
+}
+
+// Plugin để xử lý paste ảnh từ clipboard
+function PasteImagePlugin() {
+  const [editor] = useLexicalComposerContext();
+
+  useEffect(() => {
+    const handlePaste = async (event) => {
+      const clipboardData = event.clipboardData || window.clipboardData;
+      if (!clipboardData) return;
+
+      const items = clipboardData.items;
+      if (!items) return;
+
+      // Tìm image trong clipboard
+      for (let i = 0; i < items.length; i++) {
+        if (items[i].type.indexOf('image') === 0) {
+          event.preventDefault();
+          
+          const file = items[i].getAsFile();
+          if (!file) continue;
+
+          // Validation
+          const imageTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/gif', 'image/webp'];
+          if (!imageTypes.includes(file.type)) {
+            alert('Chỉ cho phép paste ảnh định dạng jpg, png, gif, webp');
+            return;
+          }
+
+          if (file.size > 20 * 1024 * 1024) {
+            alert('Kích thước ảnh không được vượt quá 20MB');
+            return;
+          }
+
+          try {
+            // Lưu vị trí insert trước khi upload (vì upload là async)
+            let insertTargetNode = null;
+            let insertAfter = true;
+            
+            editor.getEditorState().read(() => {
+              const selection = $getSelection();
+              if ($isRangeSelection(selection)) {
+                const anchorNode = selection.anchor.getNode();
+                insertTargetNode = anchorNode;
+              }
+            });
+            
+            // Upload image
+            const response = await uploadAPI.uploadMedia(file);
+            let imageUrl = response.data.url;
+            
+            // Normalize image URL
+            const normalizedUrl = normalizeImageUrl(imageUrl);
+            if (normalizedUrl) {
+              imageUrl = normalizedUrl;
+            }
+
+            // Insert image vào editor tại vị trí đã lưu
+            editor.update(() => {
+              const imageNode = $createImageNode(imageUrl, 'Pasted image');
+              const newParagraph = $createParagraphNode();
+              
+              if (insertTargetNode && insertTargetNode.isAttached()) {
+                // Insert sau node đã lưu
+                const parent = insertTargetNode.getParent();
+                if (parent) {
+                  insertTargetNode.insertAfter(imageNode);
+                  imageNode.insertAfter(newParagraph);
+                  newParagraph.select();
+                  return;
+                }
+              }
+              
+              // Fallback: thử lấy selection hiện tại
+              const selection = $getSelection();
+              if ($isRangeSelection(selection)) {
+                selection.insertNodes([imageNode]);
+                imageNode.insertAfter(newParagraph);
+                newParagraph.select();
+              } else {
+                // Cuối cùng: append vào cuối
+                const root = $getRoot();
+                root.append(imageNode);
+                root.append(newParagraph);
+                newParagraph.select();
+              }
+            });
+          } catch (error) {
+            console.error('Lỗi khi upload ảnh:', error);
+            alert('Lỗi khi upload ảnh: ' + error.message);
+          }
+
+          break; // Chỉ xử lý ảnh đầu tiên
+        }
+      }
+    };
+
+    // Lắng nghe paste event trên root element của editor
+    const rootElement = editor.getRootElement();
+    if (rootElement) {
+      rootElement.addEventListener('paste', handlePaste);
+      return () => {
+        rootElement.removeEventListener('paste', handlePaste);
+      };
+    }
+  }, [editor]);
 
   return null;
 }
 
 // Plugin to set initial content
-function InitialContentPlugin({ initialContent }) {
+function InitialContentPlugin({ initialContent, editorContentRef }) {
   const [editor] = useLexicalComposerContext();
   const isInitialized = useRef(false);
   const lastContentRef = useRef('');
 
   useEffect(() => {
-    // Only update if content actually changed
-    if (initialContent !== undefined && initialContent !== lastContentRef.current) {
+    // Get current editor content
+    const currentEditorContent = editorContentRef?.current || '';
+    
+    // Normalize both contents for comparison
+    const normalizedInitial = normalizeHTML(initialContent || '');
+    const normalizedEditor = normalizeHTML(currentEditorContent);
+    
+    // Only update if:
+    // 1. Content is defined
+    // 2. Content actually changed
+    // 3. The change is NOT from editor itself (value prop doesn't match editor content)
+    const isExternalChange = normalizedInitial !== normalizedEditor;
+    
+    if (initialContent !== undefined && initialContent !== lastContentRef.current && isExternalChange) {
       lastContentRef.current = initialContent || '';
       
       if (initialContent) {
@@ -287,8 +436,11 @@ function InitialContentPlugin({ initialContent }) {
           root.clear();
         });
       }
+    } else if (!isExternalChange) {
+      // If content matches editor, update lastContentRef to prevent unnecessary updates
+      lastContentRef.current = initialContent || '';
     }
-  }, [editor, initialContent]);
+  }, [editor, initialContent, editorContentRef]);
 
   return null;
 }
@@ -314,6 +466,8 @@ const theme = {
 };
 
 export default function RichTextEditor({ value, onChange, placeholder = 'Nhập nội dung bài viết...' }) {
+  const editorContentRef = useRef('');
+
   const initialConfig = {
     namespace: 'RichTextEditor',
     theme,
@@ -348,8 +502,9 @@ export default function RichTextEditor({ value, onChange, placeholder = 'Nhập 
           <AutoFocusPlugin />
           <LinkPlugin />
           <ListPlugin />
-          <OnChangePlugin onChange={onChange} />
-          <InitialContentPlugin initialContent={value} />
+          <PasteImagePlugin />
+          <OnChangePlugin onChange={onChange} editorContentRef={editorContentRef} />
+          <InitialContentPlugin initialContent={value} editorContentRef={editorContentRef} />
         </div>
       </LexicalComposer>
     </div>

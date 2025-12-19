@@ -45,18 +45,18 @@ const Session6 = () => {
           </div>
           
           {/* Text below image */}
-          <div className="text-white mt-32 md:mt-40 lg:mt-48 xl:mt-56 font-raleway-bold text-2xl md:text-3xl lg:text-4xl xl:text-5xl leading-tight">
+          <div className="text-white mt-32 md:mt-40 lg:mt-48 xl:mt-56 font-raleway-bold text-2xl md:text-3xl lg:text-4xl xl:text-5xl leading-tight mb-6 md:mb-8">
             VÀ CHÚNG TÔI SẼ SỚM<br />
             LIÊN HỆ LẠI VỚI BẠN
           </div>
+          
+          {/* Button */}
+          <div className="mt-4 md:mt-6 lg:mt-8">
+            <button className="bg-primary text-white font-raleway-bold text-sm md:text-base lg:text-lg px-6 md:px-8 lg:px-10 py-3 md:py-4 rounded-full hover:opacity-90 transition-opacity duration-200 shadow-lg">
+              BẮT ĐẦU NGAY
+            </button>
+          </div>
         </div>
-      </div>
-
-      {/* Button - Bottom Right */}
-      <div className="absolute bottom-4 md:bottom-6 lg:bottom-8 right-4 md:right-6 lg:right-8 z-20">
-        <button className="bg-primary text-white font-raleway-bold text-sm md:text-base lg:text-lg px-6 md:px-8 lg:px-10 py-3 md:py-4 rounded-full hover:opacity-90 transition-opacity duration-200 shadow-lg">
-          BẮT ĐẦU NGAY
-        </button>
       </div>
     </section>
   );

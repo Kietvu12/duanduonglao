@@ -1,9 +1,12 @@
 import pool from '../config/database.js';
+import { buildLimitOffsetClause, sanitizeLimit } from '../utils/queryHelpers.js';
 
 export const getAllLichKham = async (req, res, next) => {
   try {
     const { page = 1, limit = 10, start_date, end_date, loai_kham, trang_thai } = req.query;
-    const offset = (page - 1) * limit;
+    const safePage = Math.max(1, Math.floor(Number(page) || 1));
+    const limitValue = sanitizeLimit(limit, 10);
+    const offset = (safePage - 1) * limitValue;
 
     let query = `
       SELECT lk.*, bn.ho_ten as ten_benh_nhan, bn.phong
@@ -28,8 +31,8 @@ export const getAllLichKham = async (req, res, next) => {
       params.push(trang_thai);
     }
 
-    query += ' ORDER BY lk.thoi_gian DESC LIMIT ? OFFSET ?';
-    params.push(parseInt(limit), offset);
+    query += ' ORDER BY lk.thoi_gian DESC';
+    query += buildLimitOffsetClause(limitValue, offset);
 
     const [lichKhams] = await pool.execute(query, params);
 
@@ -177,10 +180,68 @@ export const deleteLichKham = async (req, res, next) => {
 };
 
 // Lịch hẹn tư vấn
+export const createLichHenTuVan = async (req, res, next) => {
+  try {
+    const { ho_ten, so_dien_thoai, email, loai_dich_vu_quan_tam, ngay_mong_muon, gio_mong_muon, ghi_chu } = req.body;
+
+    // Validate required fields
+    if (!ho_ten || !so_dien_thoai || !email || !ngay_mong_muon || !gio_mong_muon) {
+      return res.status(400).json({
+        success: false,
+        message: 'Vui lòng điền đầy đủ thông tin bắt buộc (Họ tên, Số điện thoại, Email, Ngày và Giờ mong muốn)'
+      });
+    }
+
+    // Validate email format
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(email)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Email không hợp lệ'
+      });
+    }
+
+    // Validate phone format (Vietnamese phone numbers)
+    const phoneRegex = /^(0|\+84)[0-9]{9,10}$/;
+    if (!phoneRegex.test(so_dien_thoai.replace(/\s/g, ''))) {
+      return res.status(400).json({
+        success: false,
+        message: 'Số điện thoại không hợp lệ'
+      });
+    }
+
+    // Validate date is not in the past
+    const appointmentDate = new Date(`${ngay_mong_muon}T${gio_mong_muon}`);
+    const now = new Date();
+    if (appointmentDate < now) {
+      return res.status(400).json({
+        success: false,
+        message: 'Ngày và giờ hẹn không được ở quá khứ'
+      });
+    }
+
+    const [result] = await pool.execute(
+      `INSERT INTO lich_hen_tu_van (ho_ten, so_dien_thoai, email, loai_dich_vu_quan_tam, ngay_mong_muon, gio_mong_muon, ghi_chu, trang_thai)
+       VALUES (?, ?, ?, ?, ?, ?, ?, 'cho_xac_nhan')`,
+      [ho_ten, so_dien_thoai, email, loai_dich_vu_quan_tam || null, ngay_mong_muon, gio_mong_muon, ghi_chu || null]
+    );
+
+    res.status(201).json({
+      success: true,
+      message: 'Đặt lịch hẹn tư vấn thành công. Chúng tôi sẽ liên hệ với bạn sớm nhất!',
+      data: { id: result.insertId }
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
 export const getAllLichHenTuVan = async (req, res, next) => {
   try {
     const { page = 1, limit = 10, trang_thai, start_date, end_date } = req.query;
-    const offset = (page - 1) * limit;
+    const safePage = Math.max(1, Math.floor(Number(page) || 1));
+    const limitValue = sanitizeLimit(limit, 10);
+    const offset = (safePage - 1) * limitValue;
 
     let query = 'SELECT * FROM lich_hen_tu_van WHERE 1=1';
     const params = [];
@@ -195,14 +256,18 @@ export const getAllLichHenTuVan = async (req, res, next) => {
       params.push(start_date, end_date);
     }
 
-    query += ' ORDER BY ngay_mong_muon DESC, gio_mong_muon DESC LIMIT ? OFFSET ?';
-    params.push(parseInt(limit), offset);
+    query += ' ORDER BY ngay_mong_muon DESC, gio_mong_muon DESC';
+    query += buildLimitOffsetClause(limitValue, offset);
 
     const [lichHens] = await pool.execute(query, params);
 
     res.json({
       success: true,
-      data: lichHens
+      data: lichHens,
+      pagination: {
+        page: safePage,
+        limit: limitValue
+      }
     });
   } catch (error) {
     next(error);

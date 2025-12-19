@@ -45,6 +45,19 @@ const mediaFilter = (req, file, cb) => {
   }
 };
 
+// File filter for documents (images and PDF)
+const documentFilter = (req, file, cb) => {
+  const allowedTypes = /jpeg|jpg|png|gif|webp|pdf/;
+  const extname = allowedTypes.test(path.extname(file.originalname).toLowerCase());
+  const mimetype = allowedTypes.test(file.mimetype) || file.mimetype === 'application/pdf';
+
+  if (mimetype && extname) {
+    return cb(null, true);
+  } else {
+    cb(new Error('Chỉ cho phép upload file ảnh (jpg, jpeg, png, gif, webp) hoặc PDF'));
+  }
+};
+
 export const upload = multer({
   storage: storage,
   limits: {
@@ -60,5 +73,14 @@ export const uploadMedia = multer({
     fileSize: parseInt(process.env.MAX_MEDIA_SIZE) || 50 * 1024 * 1024 // 50MB default for videos
   },
   fileFilter: mediaFilter
+});
+
+// Upload middleware for documents (images and PDF) - for employee profile documents
+export const uploadDocument = multer({
+  storage: storage,
+  limits: {
+    fileSize: parseInt(process.env.MAX_DOCUMENT_SIZE) || 20 * 1024 * 1024 // 20MB default for documents
+  },
+  fileFilter: documentFilter
 });
 

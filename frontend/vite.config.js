@@ -8,4 +8,8 @@ export default defineConfig({
   css: {
     postcss: './postcss.config.js',
   },
+  allowedHosts: [
+    "annmarie-unfitted-raylan.ngrok-free.dev"
+  ],
+  base: '/',
 })

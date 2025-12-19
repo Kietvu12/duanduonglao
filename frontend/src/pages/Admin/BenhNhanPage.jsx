@@ -71,7 +71,8 @@ export default function BenhNhanPage() {
 
   const loadDichVus = async () => {
     try {
-      const response = await dichVuAPI.getAll();
+      // Truyền limit=-1 để lấy tất cả dịch vụ
+      const response = await dichVuAPI.getAll({ limit: -1 });
       setDichVus(response.data || []);
     } catch (error) {
       console.error('Error loading dich vus:', error);
@@ -136,31 +137,33 @@ export default function BenhNhanPage() {
         await benhNhanAPI.update(editing.id, updateData);
         benhNhanId = editing.id;
         
-        // Xử lý cập nhật phòng nếu có chọn phòng mới
-        if (selectedPhong && currentPhong) {
-          // Nếu đổi phòng (id_phong khác với phòng hiện tại)
-          if (selectedPhong !== currentPhong.id_phong) {
+        // Xử lý cập nhật phòng nếu có chọn phòng mới (chỉ khi bệnh nhân chưa xuất viện)
+        if (formData.tinh_trang_hien_tai !== 'Đã xuất viện') {
+          if (selectedPhong && currentPhong) {
+            // Nếu đổi phòng (id_phong khác với phòng hiện tại)
+            if (selectedPhong !== currentPhong.id_phong) {
+              try {
+                await phongAPI.update(currentPhong.id, {
+                  id_phong: selectedPhong
+                });
+              } catch (error) {
+                console.error('Error updating phong:', error);
+                alert('Đã cập nhật bệnh nhân nhưng có lỗi khi cập nhật phòng: ' + error.message);
+              }
+            }
+          } else if (selectedPhong && !currentPhong) {
+            // Nếu chưa có phòng, tạo phòng mới
             try {
-              await phongAPI.update(currentPhong.id, {
-                id_phong: selectedPhong
+              await phongAPI.create({
+                id_benh_nhan: benhNhanId,
+                id_phong: selectedPhong,
+                ngay_bat_dau_o: new Date().toISOString().split('T')[0],
+                ngay_ket_thuc_o: null
               });
             } catch (error) {
-              console.error('Error updating phong:', error);
-              alert('Đã cập nhật bệnh nhân nhưng có lỗi khi cập nhật phòng: ' + error.message);
+              console.error('Error creating phong:', error);
+              alert('Đã cập nhật bệnh nhân nhưng có lỗi khi tạo phòng: ' + error.message);
             }
-          }
-        } else if (selectedPhong && !currentPhong) {
-          // Nếu chưa có phòng, tạo phòng mới
-          try {
-            await phongAPI.create({
-              id_benh_nhan: benhNhanId,
-              id_phong: selectedPhong,
-              ngay_bat_dau_o: new Date().toISOString().split('T')[0],
-              ngay_ket_thuc_o: null
-            });
-          } catch (error) {
-            console.error('Error creating phong:', error);
-            alert('Đã cập nhật bệnh nhân nhưng có lỗi khi tạo phòng: ' + error.message);
           }
         }
         
@@ -192,7 +195,8 @@ export default function BenhNhanPage() {
 
       // Nếu có chọn dịch vụ, tạo dịch vụ cho bệnh nhân
       // CHỈ tạo mới khi: (1) Tạo bệnh nhân mới, HOẶC (2) Sửa bệnh nhân nhưng KHÔNG có dịch vụ hiện tại
-      if (selectedDichVu && benhNhanId && (!editing || !currentDichVu)) {
+      // VÀ bệnh nhân chưa xuất viện
+      if (selectedDichVu && benhNhanId && (!editing || !currentDichVu) && formData.tinh_trang_hien_tai !== 'Đã xuất viện') {
         try {
           await benhNhanDichVuAPI.create({
             id_benh_nhan: benhNhanId,
@@ -997,44 +1001,60 @@ export default function BenhNhanPage() {
                       <label className="block text-sm font-medium text-gray-700 mb-1">
                         Phòng
                       </label>
-                      <div className="grid grid-cols-2 gap-2">
-                        <select
-                          value={selectedPhanKhu}
-                          onChange={(e) => {
-                            setSelectedPhanKhu(e.target.value);
-                            setSelectedPhong(null);
-                            loadPhongs(e.target.value);
-                          }}
-                          className="w-full px-3 py-2 border border-gray-200 rounded-lg bg-white focus:outline-0 focus:ring-2 focus:ring-[#4A90E2]/50 text-gray-800"
-                        >
-                          <option value="">Chọn phân khu</option>
-                          {phanKhus.map((pk) => (
-                            <option key={pk.id} value={pk.id}>{pk.ten_khu}</option>
-                          ))}
-                        </select>
-                        <select
-                          value={selectedPhong || ''}
-                          onChange={(e) => setSelectedPhong(e.target.value ? parseInt(e.target.value) : null)}
-                          className="w-full px-3 py-2 border border-gray-200 rounded-lg bg-white focus:outline-0 focus:ring-2 focus:ring-[#4A90E2]/50 text-gray-800"
-                          disabled={!selectedPhanKhu}
-                        >
-                          <option value="">Chọn phòng</option>
-                          {phongs.map((p) => {
-                            const currentCount = p.benh_nhans?.length || 0;
-                            const maxCapacity = p.so_nguoi_toi_da || 1;
-                            const availableSlots = maxCapacity - currentCount;
-                            return (
-                              <option key={p.id} value={p.id}>
-                                {p.ten_phong} {p.so_phong ? `(${p.so_phong})` : ''} - Còn {availableSlots}/{maxCapacity} chỗ
-                              </option>
-                            );
-                          })}
-                        </select>
-                      </div>
-                      {currentPhong && (
-                        <p className="text-xs text-gray-500 mt-1">
-                          Phòng hiện tại: {currentPhong.khu}-{currentPhong.phong}
-                        </p>
+                      {formData.tinh_trang_hien_tai === 'Đã xuất viện' ? (
+                        <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-4">
+                          <p className="text-sm text-yellow-800">
+                            <span className="material-symbols-outlined text-base align-middle mr-2" style={{ fontVariationSettings: "'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24" }}>info</span>
+                            Bệnh nhân đã xuất viện, không thể thay đổi phòng
+                          </p>
+                          {currentPhong && (
+                            <p className="text-xs text-yellow-700 mt-2">
+                              Phòng hiện tại: {currentPhong.khu}-{currentPhong.phong}
+                            </p>
+                          )}
+                        </div>
+                      ) : (
+                        <>
+                          <div className="grid grid-cols-2 gap-2">
+                            <select
+                              value={selectedPhanKhu}
+                              onChange={(e) => {
+                                setSelectedPhanKhu(e.target.value);
+                                setSelectedPhong(null);
+                                loadPhongs(e.target.value);
+                              }}
+                              className="w-full px-3 py-2 border border-gray-200 rounded-lg bg-white focus:outline-0 focus:ring-2 focus:ring-[#4A90E2]/50 text-gray-800"
+                            >
+                              <option value="">Chọn phân khu</option>
+                              {phanKhus.map((pk) => (
+                                <option key={pk.id} value={pk.id}>{pk.ten_khu}</option>
+                              ))}
+                            </select>
+                            <select
+                              value={selectedPhong || ''}
+                              onChange={(e) => setSelectedPhong(e.target.value ? parseInt(e.target.value) : null)}
+                              className="w-full px-3 py-2 border border-gray-200 rounded-lg bg-white focus:outline-0 focus:ring-2 focus:ring-[#4A90E2]/50 text-gray-800"
+                              disabled={!selectedPhanKhu}
+                            >
+                              <option value="">Chọn phòng</option>
+                              {phongs.map((p) => {
+                                const currentCount = p.benh_nhans?.length || 0;
+                                const maxCapacity = p.so_nguoi_toi_da || 1;
+                                const availableSlots = maxCapacity - currentCount;
+                                return (
+                                  <option key={p.id} value={p.id}>
+                                    {p.ten_phong} {p.so_phong ? `(${p.so_phong})` : ''} - Còn {availableSlots}/{maxCapacity} chỗ
+                                  </option>
+                                );
+                              })}
+                            </select>
+                          </div>
+                          {currentPhong && (
+                            <p className="text-xs text-gray-500 mt-1">
+                              Phòng hiện tại: {currentPhong.khu}-{currentPhong.phong}
+                            </p>
+                          )}
+                        </>
                       )}
                     </div>
                   )}
@@ -1072,25 +1092,33 @@ export default function BenhNhanPage() {
               {/* Dịch vụ */}
               <div className="bg-gray-50 rounded-xl p-6 border border-gray-200">
                 <h3 className="text-lg font-bold text-gray-800 mb-5 pb-3 border-b border-gray-200">Dịch vụ</h3>
-                <div className="grid grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">
-                      Chọn dịch vụ
-                    </label>
-                    <select
-                      value={selectedDichVu}
-                      onChange={(e) => setSelectedDichVu(e.target.value)}
-                      className="w-full px-3 py-2 border border-gray-200 rounded-lg bg-white focus:outline-0 focus:ring-2 focus:ring-[#4A90E2]/50 text-gray-800"
-                    >
-                      <option value="">Không chọn dịch vụ</option>
-                      {dichVus.map((dv) => (
-                        <option key={dv.id} value={dv.id}>{dv.ten_dich_vu}</option>
-                      ))}
-                    </select>
-                    <p className="text-xs text-gray-500 mt-1">
-                      {editing ? 'Sửa dịch vụ hiện tại của bệnh nhân (có thể thay đổi dịch vụ, hình thức thanh toán)' : 'Chọn dịch vụ cho bệnh nhân (tùy chọn)'}
+                {formData.tinh_trang_hien_tai === 'Đã xuất viện' ? (
+                  <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-4">
+                    <p className="text-sm text-yellow-800">
+                      <span className="material-symbols-outlined text-base align-middle mr-2" style={{ fontVariationSettings: "'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24" }}>info</span>
+                      Bệnh nhân đã xuất viện, không thể chọn dịch vụ
                     </p>
                   </div>
+                ) : (
+                  <div className="grid grid-cols-2 gap-4">
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 mb-1">
+                        Chọn dịch vụ
+                      </label>
+                      <select
+                        value={selectedDichVu}
+                        onChange={(e) => setSelectedDichVu(e.target.value)}
+                        className="w-full px-3 py-2 border border-gray-200 rounded-lg bg-white focus:outline-0 focus:ring-2 focus:ring-[#4A90E2]/50 text-gray-800"
+                      >
+                        <option value="">Không chọn dịch vụ</option>
+                        {dichVus.map((dv) => (
+                          <option key={dv.id} value={dv.id}>{dv.ten_dich_vu}</option>
+                        ))}
+                      </select>
+                      <p className="text-xs text-gray-500 mt-1">
+                        {editing ? 'Sửa dịch vụ hiện tại của bệnh nhân (có thể thay đổi dịch vụ, hình thức thanh toán)' : 'Chọn dịch vụ cho bệnh nhân (tùy chọn)'}
+                      </p>
+                    </div>
                   {selectedDichVu && (
                     <div>
                       <label className="block text-sm font-medium text-gray-700 mb-1">
@@ -1108,7 +1136,8 @@ export default function BenhNhanPage() {
                       </select>
                     </div>
                   )}
-                </div>
+                  </div>
+                )}
               </div>
 
               {/* Ghi chú */}

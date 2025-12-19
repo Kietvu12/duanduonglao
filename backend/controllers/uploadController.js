@@ -29,11 +29,34 @@ export const uploadFile = async (req, res, next) => {
     // Use BASE_URL from env if set, otherwise construct from request
     let baseUrl = process.env.BASE_URL;
     if (!baseUrl) {
-      const protocol = req.protocol || 'http';
-      const host = req.get('host') || 'localhost:3000';
+      // Detect protocol from request (support proxy headers)
+      const protocol = req.get('x-forwarded-proto') || req.protocol || 'https';
+      const host = req.get('x-forwarded-host') || req.get('host') || 'localhost:4545';
       baseUrl = `${protocol}://${host}`;
+      
+      // Production: use https://vietdemo.com/api_quanlyduonglao
+      // Development: use localhost
+      if (host.includes('vietdemo.com') || host.includes('api_quanlyduonglao')) {
+        baseUrl = 'https://vietdemo.com/api_quanlyduonglao';
+      } else {
+        // Local development
+        // Remove /api suffix if present
+        if (baseUrl.includes('/api')) {
+          baseUrl = baseUrl.replace('/api', '');
+        }
+      }
     }
+    // Ensure baseUrl doesn't end with /api
+    baseUrl = baseUrl.replace(/\/api\/?$/, '');
     const fileUrl = `${baseUrl}/uploads/${req.file.filename}`;
+
+    // Log for debugging
+    console.log('Upload file - Base URL:', baseUrl);
+    console.log('Upload file - File URL:', fileUrl);
+    console.log('Upload file - Request host:', req.get('host'));
+    console.log('Upload file - Request protocol:', req.protocol);
+    console.log('Upload file - X-Forwarded-Host:', req.get('x-forwarded-host'));
+    console.log('Upload file - X-Forwarded-Proto:', req.get('x-forwarded-proto'));
 
     res.json({
       success: true,
@@ -64,10 +87,25 @@ export const uploadMultipleFiles = async (req, res, next) => {
     // Use BASE_URL from env if set, otherwise construct from request
     let baseUrl = process.env.BASE_URL;
     if (!baseUrl) {
-      const protocol = req.protocol || 'http';
-      const host = req.get('host') || 'localhost:3000';
+      // Detect protocol from request (support proxy headers)
+      const protocol = req.get('x-forwarded-proto') || req.protocol || 'https';
+      const host = req.get('x-forwarded-host') || req.get('host') || 'localhost:4545';
       baseUrl = `${protocol}://${host}`;
+      
+      // Production: use https://vietdemo.com/api_quanlyduonglao
+      // Development: use localhost
+      if (host.includes('vietdemo.com') || host.includes('api_quanlyduonglao')) {
+        baseUrl = 'https://vietdemo.com/api_quanlyduonglao';
+      } else {
+        // Local development
+        // Remove /api suffix if present
+        if (baseUrl.includes('/api')) {
+          baseUrl = baseUrl.replace('/api', '');
+        }
+      }
     }
+    // Ensure baseUrl doesn't end with /api
+    baseUrl = baseUrl.replace(/\/api\/?$/, '');
     
     const imageExtensions = /\.(jpg|jpeg|png|gif|webp)$/i;
     const videoExtensions = /\.(mp4|mov|avi|wmv|flv|webm)$/i;

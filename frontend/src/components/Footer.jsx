@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import bgFooter from '../assets/bg_footer.png';
-import logoImage from '../assets/logo_mover.png';
+import logoImage from '../assets/footer_logo.png';
 
 const Footer = () => {
   const navLinks = [

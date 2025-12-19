@@ -1,4 +1,5 @@
 import pool from '../config/database.js';
+import { hashPassword } from '../utils/bcrypt.js';
 
 export const getAllNguoiThan = async (req, res, next) => {
   try {
@@ -80,12 +81,41 @@ export const createNguoiThan = async (req, res, next) => {
       return value;
     };
 
+    // Tự động tạo tài khoản cho người nhà
+    // Kiểm tra xem số điện thoại hoặc email đã tồn tại chưa
+    let checkQuery = 'SELECT id FROM tai_khoan WHERE so_dien_thoai = ?';
+    let checkParams = [so_dien_thoai];
+    
+    if (email) {
+      checkQuery += ' OR email = ?';
+      checkParams.push(email);
+    }
+    
+    const [existingAccount] = await pool.execute(checkQuery, checkParams);
+
+    let taiKhoanId = null;
+    if (existingAccount.length === 0) {
+      // Tạo tài khoản mới với mật khẩu mặc định 123456
+      const defaultPassword = '123456';
+      const hashedPassword = await hashPassword(defaultPassword);
+      
+      const [accountResult] = await pool.execute(
+        `INSERT INTO tai_khoan (ho_ten, so_dien_thoai, email, mat_khau, vai_tro)
+         VALUES (?, ?, ?, ?, 'nguoi_nha')`,
+        [ho_ten, so_dien_thoai, sanitizeValue(email), hashedPassword]
+      );
+      taiKhoanId = accountResult.insertId;
+    } else {
+      taiKhoanId = existingAccount[0].id;
+    }
+
     const [result] = await pool.execute(
       `INSERT INTO nguoi_than_benh_nhan 
-       (id_benh_nhan, ho_ten, moi_quan_he, so_dien_thoai, email, la_nguoi_lien_he_chinh, avatar)
-       VALUES (?, ?, ?, ?, ?, ?, ?)`,
+       (id_benh_nhan, id_tai_khoan, ho_ten, moi_quan_he, so_dien_thoai, email, la_nguoi_lien_he_chinh, avatar)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
       [
-        id_benh_nhan, 
+        id_benh_nhan,
+        taiKhoanId,
         ho_ten, 
         sanitizeValue(moi_quan_he), 
         so_dien_thoai, 
@@ -98,7 +128,7 @@ export const createNguoiThan = async (req, res, next) => {
     res.status(201).json({
       success: true,
       message: 'Thêm người thân thành công',
-      data: { id: result.insertId }
+      data: { id: result.insertId, tai_khoan_id: taiKhoanId }
     });
   } catch (error) {
     next(error);

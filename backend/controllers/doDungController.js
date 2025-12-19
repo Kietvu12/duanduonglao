@@ -5,9 +5,10 @@ export const getAllDoDung = async (req, res, next) => {
     const { id_benh_nhan } = req.query;
 
     let query = `
-      SELECT dd.*, bn.ho_ten
+      SELECT dd.*, bn.ho_ten, pldd.ten_loai as ten_phan_loai, pldd.mo_ta as mo_ta_phan_loai
       FROM do_dung_ca_nhan dd
       JOIN benh_nhan bn ON dd.id_benh_nhan = bn.id
+      LEFT JOIN phan_loai_do_dung pldd ON dd.id_phan_loai = pldd.id
       WHERE bn.da_xoa = 0
     `;
     const params = [];
@@ -35,7 +36,10 @@ export const getDoDungById = async (req, res, next) => {
     const { id } = req.params;
 
     const [doDungs] = await pool.execute(
-      'SELECT * FROM do_dung_ca_nhan WHERE id = ?',
+      `SELECT dd.*, pldd.ten_loai as ten_phan_loai, pldd.mo_ta as mo_ta_phan_loai
+       FROM do_dung_ca_nhan dd
+       LEFT JOIN phan_loai_do_dung pldd ON dd.id_phan_loai = pldd.id
+       WHERE dd.id = ?`,
       [id]
     );
 
@@ -57,7 +61,7 @@ export const getDoDungById = async (req, res, next) => {
 
 export const createDoDung = async (req, res, next) => {
   try {
-    const { id_benh_nhan, ten_vat_dung, so_luong, tinh_trang, ghi_chu } = req.body;
+    const { id_benh_nhan, id_phan_loai, ten_vat_dung, so_luong, tinh_trang, media, ghi_chu } = req.body;
 
     if (!id_benh_nhan || !ten_vat_dung) {
       return res.status(400).json({
@@ -67,9 +71,9 @@ export const createDoDung = async (req, res, next) => {
     }
 
     const [result] = await pool.execute(
-      `INSERT INTO do_dung_ca_nhan (id_benh_nhan, ten_vat_dung, so_luong, tinh_trang, ghi_chu)
-       VALUES (?, ?, ?, ?, ?)`,
-      [id_benh_nhan, ten_vat_dung, so_luong || 1, tinh_trang || 'tot', ghi_chu]
+      `INSERT INTO do_dung_ca_nhan (id_benh_nhan, id_phan_loai, ten_vat_dung, so_luong, tinh_trang, media, ghi_chu)
+       VALUES (?, ?, ?, ?, ?, ?, ?)`,
+      [id_benh_nhan, id_phan_loai || null, ten_vat_dung, so_luong || 1, tinh_trang || 'tot', media || null, ghi_chu || null]
     );
 
     res.status(201).json({
@@ -85,11 +89,15 @@ export const createDoDung = async (req, res, next) => {
 export const updateDoDung = async (req, res, next) => {
   try {
     const { id } = req.params;
-    const { ten_vat_dung, so_luong, tinh_trang, ghi_chu } = req.body;
+    const { id_phan_loai, ten_vat_dung, so_luong, tinh_trang, media, ghi_chu } = req.body;
 
     const updateFields = [];
     const updateValues = [];
 
+    if (id_phan_loai !== undefined) {
+      updateFields.push('id_phan_loai = ?');
+      updateValues.push(id_phan_loai || null);
+    }
     if (ten_vat_dung !== undefined) {
       updateFields.push('ten_vat_dung = ?');
       updateValues.push(ten_vat_dung);
@@ -102,9 +110,13 @@ export const updateDoDung = async (req, res, next) => {
       updateFields.push('tinh_trang = ?');
       updateValues.push(tinh_trang);
     }
+    if (media !== undefined) {
+      updateFields.push('media = ?');
+      updateValues.push(media || null);
+    }
     if (ghi_chu !== undefined) {
       updateFields.push('ghi_chu = ?');
-      updateValues.push(ghi_chu);
+      updateValues.push(ghi_chu || null);
     }
 
     if (updateFields.length === 0) {

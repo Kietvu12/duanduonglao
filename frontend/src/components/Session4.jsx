@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import avatarImage from "../assets/avatar_session4.png";
 
 const Session4 = () => {
@@ -27,7 +27,55 @@ const Session4 = () => {
   ];
 
   const [currentIndex, setCurrentIndex] = useState(0);
+  const [touchStart, setTouchStart] = useState(null);
+  const [touchEnd, setTouchEnd] = useState(null);
   const currentTestimonial = testimonials[currentIndex];
+
+  // Khoảng cách tối thiểu để xác định là vuốt (50px)
+  const minSwipeDistance = 50;
+
+  // Xử lý vuốt sang trái/phải
+  const onTouchStart = (e) => {
+    setTouchEnd(null);
+    setTouchStart(e.targetTouches[0].clientX);
+  };
+
+  const onTouchMove = (e) => {
+    setTouchEnd(e.targetTouches[0].clientX);
+  };
+
+  const onTouchEnd = () => {
+    if (!touchStart || !touchEnd) return;
+    
+    const distance = touchStart - touchEnd;
+    const isLeftSwipe = distance > minSwipeDistance;
+    const isRightSwipe = distance < -minSwipeDistance;
+
+    if (isLeftSwipe) {
+      // Vuốt sang trái -> slide tiếp theo
+      setCurrentIndex((prevIndex) => 
+        prevIndex === testimonials.length - 1 ? 0 : prevIndex + 1
+      );
+    }
+    if (isRightSwipe) {
+      // Vuốt sang phải -> slide trước đó
+      setCurrentIndex((prevIndex) => 
+        prevIndex === 0 ? testimonials.length - 1 : prevIndex - 1
+      );
+    }
+  };
+
+  // Auto-slide effect: chuyển slide mỗi 2 giây
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setCurrentIndex((prevIndex) => 
+        prevIndex === testimonials.length - 1 ? 0 : prevIndex + 1
+      );
+    }, 2000);
+
+    // Cleanup interval khi component unmount
+    return () => clearInterval(interval);
+  }, [testimonials.length]);
 
   const achievements = [
     {
@@ -64,7 +112,12 @@ const Session4 = () => {
         </div>
 
         {/* Testimonial Section */}
-        <div className="max-w-7xl mx-auto">
+        <div 
+          className="max-w-7xl mx-auto touch-pan-y"
+          onTouchStart={onTouchStart}
+          onTouchMove={onTouchMove}
+          onTouchEnd={onTouchEnd}
+        >
           {/* Quote Block */}
           <div className="relative mb-8 md:mb-12">
             {/* Opening Quote Mark */}

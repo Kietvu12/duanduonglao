@@ -11,7 +11,16 @@ import {
   chuyenCa,
   createKPI
 } from '../controllers/nhanVienController.js';
+import {
+  getMediaHoSoNhanVien,
+  getMediaHoSoNhanVienById,
+  createMediaHoSoNhanVien,
+  updateMediaHoSoNhanVien,
+  deleteMediaHoSoNhanVien
+} from '../controllers/mediaHoSoNhanVienController.js';
 import { authenticate, authorize } from '../middleware/auth.js';
+import { uploadMedia, uploadDocument } from '../middleware/upload.js';
+import { uploadFile } from '../controllers/uploadController.js';
 
 const router = express.Router();
 
@@ -32,6 +41,14 @@ router.post('/lich-phan-ca/:id/chuyen-ca', authorize('super_admin', 'quan_ly_nha
 
 // KPI
 router.post('/kpi', authorize('super_admin', 'quan_ly_nhan_su'), createKPI);
+
+// Media hồ sơ nhân viên
+router.get('/media-ho-so', authorize('super_admin', 'quan_ly_nhan_su', 'dieu_duong_truong'), getMediaHoSoNhanVien);
+router.get('/media-ho-so/:id', authorize('super_admin', 'quan_ly_nhan_su', 'dieu_duong_truong'), getMediaHoSoNhanVienById);
+router.post('/media-ho-so/upload', authorize('super_admin', 'quan_ly_nhan_su'), uploadDocument.single('file'), uploadFile);
+router.post('/media-ho-so', authorize('super_admin', 'quan_ly_nhan_su'), createMediaHoSoNhanVien);
+router.put('/media-ho-so/:id', authorize('super_admin', 'quan_ly_nhan_su'), updateMediaHoSoNhanVien);
+router.delete('/media-ho-so/:id', authorize('super_admin', 'quan_ly_nhan_su'), deleteMediaHoSoNhanVien);
 
 export default router;
 

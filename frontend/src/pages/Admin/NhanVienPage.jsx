@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { nhanVienAPI } from '../../services/api';
+import { nhanVienAPI, benhNhanAPI } from '../../services/api';
 
 export default function NhanVienPage() {
   const [nhanViens, setNhanViens] = useState([]);
@@ -45,11 +45,40 @@ export default function NhanVienPage() {
     chuc_vu: '',
     bang_cap: '',
     luong_co_ban: '',
+    cccd: '',
+    so_bhyt: '',
+    dia_chi: '',
   });
   // Filter states
   const [search, setSearch] = useState('');
   const [filterVaiTro, setFilterVaiTro] = useState('');
   const [showFilters, setShowFilters] = useState(false);
+  // Quản lý bệnh nhân cho điều dưỡng
+  const [showQuanLyBenhNhanModal, setShowQuanLyBenhNhanModal] = useState(false);
+  const [benhNhansQuanLy, setBenhNhansQuanLy] = useState([]);
+  const [loadingBenhNhans, setLoadingBenhNhans] = useState(false);
+  const [showAssignForm, setShowAssignForm] = useState(false);
+  const [allBenhNhans, setAllBenhNhans] = useState([]);
+  const [assignForm, setAssignForm] = useState({
+    id_benh_nhan: '',
+    ngay_bat_dau: new Date().toISOString().split('T')[0],
+    ghi_chu: ''
+  });
+  const [filterTrangThaiQuanLy, setFilterTrangThaiQuanLy] = useState('');
+  const [searchBenhNhan, setSearchBenhNhan] = useState('');
+  // Media hồ sơ nhân viên
+  const [mediaHoSo, setMediaHoSo] = useState({
+    anh_cccd: '',
+    anh_bangdh: '',
+    anh_bhyt: '',
+    anh_cv: ''
+  });
+  const [uploadingMedia, setUploadingMedia] = useState({
+    anh_cccd: false,
+    anh_bangdh: false,
+    anh_bhyt: false,
+    anh_cv: false
+  });
 
   useEffect(() => {
     setCurrentPage(1); // Reset về trang 1 khi search hoặc filters thay đổi
@@ -67,6 +96,12 @@ export default function NhanVienPage() {
       loadAllLichPhanCa();
     }
   }, [showCalendarModal, currentMonth]);
+
+  useEffect(() => {
+    if (showQuanLyBenhNhanModal && selectedNhanVien) {
+      loadBenhNhansQuanLy(selectedNhanVien.id);
+    }
+  }, [filterTrangThaiQuanLy, searchBenhNhan, showQuanLyBenhNhanModal]);
 
   useEffect(() => {
     if (showCalendarModal && allLichPhanCa.length >= 0 && selectedDate) {
@@ -111,17 +146,98 @@ export default function NhanVienPage() {
     }
   };
 
+  const loadMediaHoSo = async (idTaiKhoan) => {
+    try {
+      // Lấy chi tiết nhân viên để có id của ho_so_nhan_vien
+      // Response từ getById có cả tk.* và hsnv.*, trong đó hsnv.id là id của ho_so_nhan_vien
+      const detailResponse = await nhanVienAPI.getById(idTaiKhoan);
+      if (detailResponse.data) {
+        // id trong detailResponse.data là id của ho_so_nhan_vien (từ hsnv.id)
+        // Nhưng cần kiểm tra xem có ho_so_nhan_vien không
+        const idNhanVien = detailResponse.data.id; // Đây là id của ho_so_nhan_vien
+        if (idNhanVien) {
+          const response = await nhanVienAPI.getMediaHoSo({ id_nhan_vien: idNhanVien });
+          if (response.data && response.data.length > 0) {
+            setMediaHoSo({
+              anh_cccd: response.data[0].anh_cccd || '',
+              anh_bangdh: response.data[0].anh_bangdh || '',
+              anh_bhyt: response.data[0].anh_bhyt || '',
+              anh_cv: response.data[0].anh_cv || ''
+            });
+          } else {
+            // Reset nếu không có media
+            setMediaHoSo({
+              anh_cccd: '',
+              anh_bangdh: '',
+              anh_bhyt: '',
+              anh_cv: ''
+            });
+          }
+        }
+      }
+    } catch (error) {
+      console.error('Error loading media ho so:', error);
+      // Reset nếu có lỗi
+      setMediaHoSo({
+        anh_cccd: '',
+        anh_bangdh: '',
+        anh_bhyt: '',
+        anh_cv: ''
+      });
+    }
+  };
+
+  const handleUploadMedia = async (file, type) => {
+    try {
+      setUploadingMedia(prev => ({ ...prev, [type]: true }));
+      const response = await nhanVienAPI.uploadMediaHoSo(file);
+      if (response.success && response.data?.url) {
+        setMediaHoSo(prev => ({ ...prev, [type]: response.data.url }));
+        alert('Upload thành công');
+      }
+    } catch (error) {
+      alert('Lỗi upload: ' + error.message);
+    } finally {
+      setUploadingMedia(prev => ({ ...prev, [type]: false }));
+    }
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     try {
+      let nhanVienId;
       if (editing) {
         const { mat_khau, ...updateData } = formData;
         await nhanVienAPI.update(editing.id, updateData);
+        nhanVienId = editing.id;
         alert('Cập nhật nhân viên thành công');
       } else {
-        await nhanVienAPI.create(formData);
+        const response = await nhanVienAPI.create(formData);
+        nhanVienId = response.data?.id;
         alert('Thêm nhân viên thành công');
       }
+
+      // Lưu media hồ sơ nếu có
+      if (nhanVienId && (mediaHoSo.anh_cccd || mediaHoSo.anh_bangdh || mediaHoSo.anh_bhyt || mediaHoSo.anh_cv)) {
+        try {
+          // Lấy id_nhan_vien từ ho_so_nhan_vien (id trong response là id của ho_so_nhan_vien)
+          const detailResponse = await nhanVienAPI.getById(nhanVienId);
+          if (detailResponse.data) {
+            // id trong detailResponse.data là id của ho_so_nhan_vien
+            const idNhanVien = detailResponse.data.id;
+            if (idNhanVien) {
+              await nhanVienAPI.createMediaHoSo({
+                id_nhan_vien: idNhanVien,
+                ...mediaHoSo
+              });
+            }
+          }
+        } catch (error) {
+          console.error('Error saving media:', error);
+          // Không báo lỗi vì đây là phần phụ
+        }
+      }
+
       setShowModal(false);
       setEditing(null);
       resetForm();
@@ -132,7 +248,7 @@ export default function NhanVienPage() {
     }
   };
 
-  const handleEdit = (nv) => {
+  const handleEdit = async (nv) => {
     setEditing(nv);
     setFormData({
       ho_ten: nv.ho_ten || '',
@@ -143,8 +259,13 @@ export default function NhanVienPage() {
       chuc_vu: nv.chuc_vu || '',
       bang_cap: nv.bang_cap || '',
       luong_co_ban: nv.luong_co_ban || '',
+      cccd: nv.cccd || '',
+      so_bhyt: nv.so_bhyt || '',
+      dia_chi: nv.dia_chi || '',
     });
     setShowModal(true);
+    // Load media hồ sơ
+    await loadMediaHoSo(nv.id);
   };
 
   const resetForm = () => {
@@ -157,6 +278,15 @@ export default function NhanVienPage() {
       chuc_vu: '',
       bang_cap: '',
       luong_co_ban: '',
+      cccd: '',
+      so_bhyt: '',
+      dia_chi: '',
+    });
+    setMediaHoSo({
+      anh_cccd: '',
+      anh_bangdh: '',
+      anh_bhyt: '',
+      anh_cv: ''
     });
   };
 
@@ -165,6 +295,107 @@ export default function NhanVienPage() {
     setSelectedNhanVien(nv);
     setShowPhanCaModal(true);
     await loadLichPhanCa(nv.id);
+  };
+
+  // Quản lý bệnh nhân functions
+  const handleOpenQuanLyBenhNhan = async (nv) => {
+    // Chỉ cho phép với điều dưỡng
+    if (nv.vai_tro !== 'dieu_duong' && nv.vai_tro !== 'dieu_duong_truong') {
+      alert('Chức năng này chỉ dành cho điều dưỡng');
+      return;
+    }
+    setSelectedNhanVien(nv);
+    setShowQuanLyBenhNhanModal(true);
+    await loadBenhNhansQuanLy(nv.id);
+    await loadAllBenhNhans();
+  };
+
+  const loadBenhNhansQuanLy = async (idDieuDuong) => {
+    try {
+      setLoadingBenhNhans(true);
+      const params = {
+        index: 0,
+        limit: 100,
+        ...(filterTrangThaiQuanLy ? { trang_thai: filterTrangThaiQuanLy } : {}),
+        ...(searchBenhNhan ? { search: searchBenhNhan } : {})
+      };
+      const response = await benhNhanAPI.getBenhNhanByDieuDuong(idDieuDuong, params);
+      setBenhNhansQuanLy(response.data?.benh_nhan || []);
+    } catch (error) {
+      console.error('Error loading benh nhans:', error);
+      alert('Lỗi khi tải danh sách bệnh nhân: ' + error.message);
+    } finally {
+      setLoadingBenhNhans(false);
+    }
+  };
+
+  const loadAllBenhNhans = async () => {
+    try {
+      // Chỉ lấy những bệnh nhân chưa được gán cho điều dưỡng nào
+      const response = await benhNhanAPI.getAll({ 
+        index: 0, 
+        limit: 1000,
+        chua_duoc_gan: 'true'
+      });
+      setAllBenhNhans(response.data || []);
+    } catch (error) {
+      console.error('Error loading all benh nhans:', error);
+    }
+  };
+
+  const handleAssignBenhNhan = async (e) => {
+    e.preventDefault();
+    if (!assignForm.id_benh_nhan) {
+      alert('Vui lòng chọn bệnh nhân');
+      return;
+    }
+    try {
+      await benhNhanAPI.assignBenhNhanToDieuDuong({
+        id_dieu_duong: selectedNhanVien.id,
+        id_benh_nhan: assignForm.id_benh_nhan,
+        ngay_bat_dau: assignForm.ngay_bat_dau,
+        ghi_chu: assignForm.ghi_chu
+      });
+      alert('Gán bệnh nhân thành công');
+      setShowAssignForm(false);
+      setAssignForm({
+        id_benh_nhan: '',
+        ngay_bat_dau: new Date().toISOString().split('T')[0],
+        ghi_chu: ''
+      });
+      await loadBenhNhansQuanLy(selectedNhanVien.id);
+    } catch (error) {
+      alert('Lỗi: ' + error.message);
+    }
+  };
+
+  const handleRemoveBenhNhan = async (idQuanLy) => {
+    if (!confirm('Bạn có chắc muốn xóa bệnh nhân này khỏi danh sách quản lý?')) return;
+    try {
+      await benhNhanAPI.removeBenhNhanFromDieuDuong(idQuanLy, {
+        ngay_ket_thuc: new Date().toISOString().split('T')[0]
+      });
+      alert('Xóa bệnh nhân khỏi danh sách quản lý thành công');
+      await loadBenhNhansQuanLy(selectedNhanVien.id);
+    } catch (error) {
+      alert('Lỗi: ' + error.message);
+    }
+  };
+
+  const getTrangThaiQuanLyLabel = (trangThai) => {
+    const labels = {
+      'dang_quan_ly': 'Đang quản lý',
+      'ket_thuc': 'Kết thúc'
+    };
+    return labels[trangThai] || trangThai;
+  };
+
+  const getTrangThaiQuanLyColor = (trangThai) => {
+    const colors = {
+      'dang_quan_ly': 'bg-green-100 text-green-800',
+      'ket_thuc': 'bg-gray-100 text-gray-800'
+    };
+    return colors[trangThai] || 'bg-gray-100 text-gray-800';
   };
 
   const loadLichPhanCa = async (idTaiKhoan) => {
@@ -739,6 +970,15 @@ export default function NhanVienPage() {
                           <span className="material-symbols-outlined text-base" style={{ fontVariationSettings: "'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24" }}>schedule</span>
                           <span>Phân ca</span>
                         </button>
+                        {(nv.vai_tro === 'dieu_duong' || nv.vai_tro === 'dieu_duong_truong') && (
+                          <button
+                            onClick={() => handleOpenQuanLyBenhNhan(nv)}
+                            className="flex items-center gap-1 px-3 py-1.5 bg-purple-50 text-purple-600 rounded-lg hover:bg-purple-100 transition-colors text-sm font-semibold"
+                          >
+                            <span className="material-symbols-outlined text-base" style={{ fontVariationSettings: "'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24" }}>people</span>
+                            <span>Quản lý BN</span>
+                          </button>
+                        )}
                       </div>
                     </td>
                   </tr>
@@ -938,7 +1178,186 @@ export default function NhanVienPage() {
                     className="w-full px-4 py-2.5 border border-gray-200 rounded-lg bg-white focus:outline-0 focus:ring-2 focus:ring-[#4A90E2]/50 text-gray-800"
                   />
                 </div>
+                <div>
+                  <label className="block text-sm font-semibold text-gray-700 mb-2">
+                    CCCD/CMND
+                  </label>
+                  <input
+                    type="text"
+                    value={formData.cccd}
+                    onChange={(e) => setFormData({ ...formData, cccd: e.target.value })}
+                    className="w-full px-4 py-2.5 border border-gray-200 rounded-lg bg-white focus:outline-0 focus:ring-2 focus:ring-[#4A90E2]/50 text-gray-800"
+                    placeholder="Nhập số CCCD/CMND"
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-semibold text-gray-700 mb-2">
+                    Số BHYT
+                  </label>
+                  <input
+                    type="text"
+                    value={formData.so_bhyt}
+                    onChange={(e) => setFormData({ ...formData, so_bhyt: e.target.value })}
+                    className="w-full px-4 py-2.5 border border-gray-200 rounded-lg bg-white focus:outline-0 focus:ring-2 focus:ring-[#4A90E2]/50 text-gray-800"
+                    placeholder="Nhập số BHYT"
+                  />
+                </div>
+                <div className="col-span-2">
+                  <label className="block text-sm font-semibold text-gray-700 mb-2">
+                    Địa chỉ
+                  </label>
+                  <textarea
+                    value={formData.dia_chi}
+                    onChange={(e) => setFormData({ ...formData, dia_chi: e.target.value })}
+                    className="w-full px-4 py-2.5 border border-gray-200 rounded-lg bg-white focus:outline-0 focus:ring-2 focus:ring-[#4A90E2]/50 text-gray-800"
+                    placeholder="Nhập địa chỉ"
+                    rows={2}
+                  />
+                </div>
               </div>
+
+              {/* Media hồ sơ nhân viên */}
+              <div className="bg-gray-50 rounded-xl p-6 border border-gray-200">
+                <h3 className="text-lg font-bold text-gray-800 mb-4 pb-3 border-b border-gray-200">Tài liệu hồ sơ</h3>
+                <div className="grid grid-cols-2 gap-4">
+                  {/* Ảnh CCCD */}
+                  <div>
+                    <label className="block text-sm font-semibold text-gray-700 mb-2">
+                      Ảnh CCCD/CMND
+                    </label>
+                    <div className="space-y-2">
+                      <input
+                        type="file"
+                        accept="image/jpeg,image/jpg,image/png,image/gif,image/webp,.pdf,application/pdf"
+                        onChange={(e) => {
+                          const file = e.target.files[0];
+                          if (file) handleUploadMedia(file, 'anh_cccd');
+                        }}
+                        className="w-full px-4 py-2.5 border border-gray-200 rounded-lg bg-white focus:outline-0 focus:ring-2 focus:ring-[#4A90E2]/50 text-gray-800 text-sm"
+                        disabled={uploadingMedia.anh_cccd}
+                      />
+                      {mediaHoSo.anh_cccd && (
+                        <div className="relative">
+                          <a href={mediaHoSo.anh_cccd} target="_blank" rel="noopener noreferrer" className="text-sm text-[#4A90E2] hover:underline flex items-center gap-1">
+                            <span className="material-symbols-outlined text-base" style={{ fontVariationSettings: "'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24" }}>visibility</span>
+                            Xem file
+                          </a>
+                          <button
+                            type="button"
+                            onClick={() => setMediaHoSo(prev => ({ ...prev, anh_cccd: '' }))}
+                            className="absolute right-0 top-0 text-red-600 hover:text-red-700"
+                          >
+                            <span className="material-symbols-outlined text-base" style={{ fontVariationSettings: "'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24" }}>close</span>
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Ảnh bằng đại học */}
+                  <div>
+                    <label className="block text-sm font-semibold text-gray-700 mb-2">
+                      Ảnh bằng đại học
+                    </label>
+                    <div className="space-y-2">
+                      <input
+                        type="file"
+                        accept="image/jpeg,image/jpg,image/png,image/gif,image/webp,.pdf,application/pdf"
+                        onChange={(e) => {
+                          const file = e.target.files[0];
+                          if (file) handleUploadMedia(file, 'anh_bangdh');
+                        }}
+                        className="w-full px-4 py-2.5 border border-gray-200 rounded-lg bg-white focus:outline-0 focus:ring-2 focus:ring-[#4A90E2]/50 text-gray-800 text-sm"
+                        disabled={uploadingMedia.anh_bangdh}
+                      />
+                      {mediaHoSo.anh_bangdh && (
+                        <div className="relative">
+                          <a href={mediaHoSo.anh_bangdh} target="_blank" rel="noopener noreferrer" className="text-sm text-[#4A90E2] hover:underline flex items-center gap-1">
+                            <span className="material-symbols-outlined text-base" style={{ fontVariationSettings: "'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24" }}>visibility</span>
+                            Xem file
+                          </a>
+                          <button
+                            type="button"
+                            onClick={() => setMediaHoSo(prev => ({ ...prev, anh_bangdh: '' }))}
+                            className="absolute right-0 top-0 text-red-600 hover:text-red-700"
+                          >
+                            <span className="material-symbols-outlined text-base" style={{ fontVariationSettings: "'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24" }}>close</span>
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Ảnh BHYT */}
+                  <div>
+                    <label className="block text-sm font-semibold text-gray-700 mb-2">
+                      Ảnh BHYT
+                    </label>
+                    <div className="space-y-2">
+                      <input
+                        type="file"
+                        accept="image/jpeg,image/jpg,image/png,image/gif,image/webp,.pdf,application/pdf"
+                        onChange={(e) => {
+                          const file = e.target.files[0];
+                          if (file) handleUploadMedia(file, 'anh_bhyt');
+                        }}
+                        className="w-full px-4 py-2.5 border border-gray-200 rounded-lg bg-white focus:outline-0 focus:ring-2 focus:ring-[#4A90E2]/50 text-gray-800 text-sm"
+                        disabled={uploadingMedia.anh_bhyt}
+                      />
+                      {mediaHoSo.anh_bhyt && (
+                        <div className="relative">
+                          <a href={mediaHoSo.anh_bhyt} target="_blank" rel="noopener noreferrer" className="text-sm text-[#4A90E2] hover:underline flex items-center gap-1">
+                            <span className="material-symbols-outlined text-base" style={{ fontVariationSettings: "'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24" }}>visibility</span>
+                            Xem file
+                          </a>
+                          <button
+                            type="button"
+                            onClick={() => setMediaHoSo(prev => ({ ...prev, anh_bhyt: '' }))}
+                            className="absolute right-0 top-0 text-red-600 hover:text-red-700"
+                          >
+                            <span className="material-symbols-outlined text-base" style={{ fontVariationSettings: "'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24" }}>close</span>
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Ảnh CV */}
+                  <div>
+                    <label className="block text-sm font-semibold text-gray-700 mb-2">
+                      Ảnh CV/Resume
+                    </label>
+                    <div className="space-y-2">
+                      <input
+                        type="file"
+                        accept="image/jpeg,image/jpg,image/png,image/gif,image/webp,.pdf,application/pdf"
+                        onChange={(e) => {
+                          const file = e.target.files[0];
+                          if (file) handleUploadMedia(file, 'anh_cv');
+                        }}
+                        className="w-full px-4 py-2.5 border border-gray-200 rounded-lg bg-white focus:outline-0 focus:ring-2 focus:ring-[#4A90E2]/50 text-gray-800 text-sm"
+                        disabled={uploadingMedia.anh_cv}
+                      />
+                      {mediaHoSo.anh_cv && (
+                        <div className="relative">
+                          <a href={mediaHoSo.anh_cv} target="_blank" rel="noopener noreferrer" className="text-sm text-[#4A90E2] hover:underline flex items-center gap-1">
+                            <span className="material-symbols-outlined text-base" style={{ fontVariationSettings: "'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24" }}>visibility</span>
+                            Xem file
+                          </a>
+                          <button
+                            type="button"
+                            onClick={() => setMediaHoSo(prev => ({ ...prev, anh_cv: '' }))}
+                            className="absolute right-0 top-0 text-red-600 hover:text-red-700"
+                          >
+                            <span className="material-symbols-outlined text-base" style={{ fontVariationSettings: "'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24" }}>close</span>
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              </div>
+
               <div className="flex justify-end space-x-3 pt-4 border-t border-gray-200">
                 <button
                   type="button"
@@ -1538,6 +1957,238 @@ export default function NhanVienPage() {
                 <span>Chuyển ca</span>
               </button>
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* Modal: Quản lý bệnh nhân */}
+      {showQuanLyBenhNhanModal && selectedNhanVien && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 font-raleway p-4">
+          <div className="bg-white rounded-xl p-6 lg:p-8 w-full max-w-5xl max-h-[90vh] overflow-y-auto shadow-2xl">
+            <div className="flex justify-between items-center mb-6 pb-4 border-b border-gray-200">
+              <div>
+                <h2 className="text-2xl font-black text-gray-800">
+                  Quản lý bệnh nhân
+                </h2>
+                <p className="text-gray-600 mt-1">{selectedNhanVien.ho_ten}</p>
+              </div>
+              <button
+                onClick={() => {
+                  setShowQuanLyBenhNhanModal(false);
+                  setSelectedNhanVien(null);
+                  setBenhNhansQuanLy([]);
+                  setFilterTrangThaiQuanLy('');
+                  setSearchBenhNhan('');
+                  setShowAssignForm(false);
+                }}
+                className="flex items-center justify-center rounded-lg h-8 w-8 text-gray-600 hover:bg-gray-100 transition-colors"
+                title="Đóng"
+              >
+                <span className="material-symbols-outlined" style={{ fontVariationSettings: "'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24" }}>close</span>
+              </button>
+            </div>
+
+            <div className="mb-6 space-y-4">
+              <div className="flex items-center justify-between gap-4">
+                <button
+                  onClick={() => setShowAssignForm(true)}
+                  className="flex items-center gap-2 px-4 py-2 bg-[#4A90E2] text-white rounded-lg hover:bg-[#4A90E2]/90 transition-colors text-sm font-semibold"
+                >
+                  <span className="material-symbols-outlined text-base" style={{ fontVariationSettings: "'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24" }}>add</span>
+                  <span>Gán bệnh nhân mới</span>
+                </button>
+              </div>
+
+              {/* Filters */}
+              <div className="bg-gray-50 rounded-xl border border-gray-200 p-4">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-xs font-medium text-gray-700 mb-1">
+                      Tìm kiếm
+                    </label>
+                    <input
+                      type="text"
+                      placeholder="Tìm theo tên, CCCD..."
+                      value={searchBenhNhan}
+                      onChange={(e) => setSearchBenhNhan(e.target.value)}
+                      className="w-full px-3 py-2 border border-gray-200 rounded-lg bg-white focus:outline-0 focus:ring-2 focus:ring-[#4A90E2]/50 text-gray-800 text-sm"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-medium text-gray-700 mb-1">
+                      Trạng thái
+                    </label>
+                    <select
+                      value={filterTrangThaiQuanLy}
+                      onChange={(e) => setFilterTrangThaiQuanLy(e.target.value)}
+                      className="w-full px-3 py-2 border border-gray-200 rounded-lg bg-white focus:outline-0 focus:ring-2 focus:ring-[#4A90E2]/50 text-gray-800 text-sm"
+                    >
+                      <option value="">Tất cả</option>
+                      <option value="dang_quan_ly">Đang quản lý</option>
+                      <option value="ket_thuc">Kết thúc</option>
+                    </select>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {loadingBenhNhans ? (
+              <div className="p-16 text-center text-gray-500">
+                <div className="inline-block">Đang tải...</div>
+              </div>
+            ) : benhNhansQuanLy.length === 0 ? (
+              <div className="bg-gray-50 rounded-xl p-12 text-center border border-gray-200">
+                <span className="material-symbols-outlined text-6xl text-gray-300 mb-4" style={{ fontVariationSettings: "'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24" }}>people</span>
+                <p className="text-gray-500 text-lg mb-2">Chưa có bệnh nhân nào được gán</p>
+                <p className="text-gray-400 text-sm">Bấm "Gán bệnh nhân mới" để bắt đầu</p>
+              </div>
+            ) : (
+              <div className="bg-white rounded-xl border border-gray-200 overflow-hidden">
+                <div className="overflow-x-auto">
+                  <table className="min-w-full divide-y divide-gray-200">
+                    <thead className="bg-gray-50">
+                      <tr>
+                        <th className="px-6 py-4 text-left text-xs font-medium text-gray-600 uppercase tracking-wider">Họ tên</th>
+                        <th className="px-6 py-4 text-left text-xs font-medium text-gray-600 uppercase tracking-wider">CCCD</th>
+                        <th className="px-6 py-4 text-left text-xs font-medium text-gray-600 uppercase tracking-wider">Ngày bắt đầu</th>
+                        <th className="px-6 py-4 text-left text-xs font-medium text-gray-600 uppercase tracking-wider">Ngày kết thúc</th>
+                        <th className="px-6 py-4 text-left text-xs font-medium text-gray-600 uppercase tracking-wider">Trạng thái</th>
+                        <th className="px-6 py-4 text-left text-xs font-medium text-gray-600 uppercase tracking-wider">Thao tác</th>
+                      </tr>
+                    </thead>
+                    <tbody className="bg-white divide-y divide-gray-200">
+                      {benhNhansQuanLy.map((bn) => (
+                        <tr key={bn.id_quan_ly} className="hover:bg-gray-50 transition-colors">
+                          <td className="px-6 py-5 whitespace-nowrap">
+                            <div className="flex items-center gap-3">
+                              <div className="w-10 h-10 bg-purple-500 rounded-full flex items-center justify-center text-white font-semibold text-sm">
+                                {bn.ho_ten?.charAt(0)?.toUpperCase()}
+                              </div>
+                              <span className="font-semibold text-gray-900">{bn.ho_ten}</span>
+                            </div>
+                          </td>
+                          <td className="px-6 py-5 whitespace-nowrap text-sm text-gray-900">{bn.cccd || '-'}</td>
+                          <td className="px-6 py-5 whitespace-nowrap text-sm text-gray-900">
+                            {bn.ngay_bat_dau ? new Date(bn.ngay_bat_dau).toLocaleDateString('vi-VN') : '-'}
+                          </td>
+                          <td className="px-6 py-5 whitespace-nowrap text-sm text-gray-900">
+                            {bn.ngay_ket_thuc ? new Date(bn.ngay_ket_thuc).toLocaleDateString('vi-VN') : '-'}
+                          </td>
+                          <td className="px-6 py-5 whitespace-nowrap">
+                            <span className={`px-3 py-1 text-xs font-semibold rounded-full ${getTrangThaiQuanLyColor(bn.trang_thai_quan_ly)}`}>
+                              {getTrangThaiQuanLyLabel(bn.trang_thai_quan_ly)}
+                            </span>
+                          </td>
+                          <td className="px-6 py-5 whitespace-nowrap">
+                            {bn.trang_thai_quan_ly === 'dang_quan_ly' && (
+                              <button
+                                onClick={() => handleRemoveBenhNhan(bn.id_quan_ly)}
+                                className="flex items-center gap-1 px-3 py-1.5 bg-red-50 text-red-600 rounded-lg hover:bg-red-100 transition-colors text-xs font-semibold"
+                              >
+                                <span className="material-symbols-outlined text-sm" style={{ fontVariationSettings: "'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24" }}>person_remove</span>
+                                <span>Xóa</span>
+                              </button>
+                            )}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Modal: Form gán bệnh nhân */}
+      {showAssignForm && selectedNhanVien && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 font-raleway p-4">
+          <div className="bg-white rounded-xl p-6 lg:p-8 w-full max-w-md shadow-2xl">
+            <div className="flex items-center justify-between mb-6 pb-4 border-b border-gray-200">
+              <h2 className="text-xl font-black text-gray-800">
+                Gán bệnh nhân mới
+              </h2>
+              <button
+                onClick={() => {
+                  setShowAssignForm(false);
+                  setAssignForm({
+                    id_benh_nhan: '',
+                    ngay_bat_dau: new Date().toISOString().split('T')[0],
+                    ghi_chu: ''
+                  });
+                }}
+                className="flex items-center justify-center rounded-lg h-8 w-8 text-gray-600 hover:bg-gray-100 transition-colors"
+                title="Đóng"
+              >
+                <span className="material-symbols-outlined" style={{ fontVariationSettings: "'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24" }}>close</span>
+              </button>
+            </div>
+            <form onSubmit={handleAssignBenhNhan} className="space-y-5">
+              <div>
+                <label className="block text-sm font-semibold text-gray-700 mb-2">Bệnh nhân *</label>
+                <select
+                  required
+                  value={assignForm.id_benh_nhan}
+                  onChange={(e) => setAssignForm({ ...assignForm, id_benh_nhan: e.target.value })}
+                  className="w-full px-4 py-2.5 border border-gray-200 rounded-lg bg-white focus:outline-0 focus:ring-2 focus:ring-[#4A90E2]/50 text-gray-800"
+                >
+                  <option value="">Chọn bệnh nhân</option>
+                  {allBenhNhans.length === 0 ? (
+                    <option value="" disabled>Tất cả bệnh nhân đã được gán</option>
+                  ) : (
+                    allBenhNhans.map((bn) => (
+                      <option key={bn.id} value={bn.id}>
+                        {bn.ho_ten} {bn.cccd ? `- ${bn.cccd}` : ''}
+                      </option>
+                    ))
+                  )}
+                </select>
+              </div>
+              <div>
+                <label className="block text-sm font-semibold text-gray-700 mb-2">Ngày bắt đầu *</label>
+                <input
+                  type="date"
+                  required
+                  value={assignForm.ngay_bat_dau}
+                  onChange={(e) => setAssignForm({ ...assignForm, ngay_bat_dau: e.target.value })}
+                  className="w-full px-4 py-2.5 border border-gray-200 rounded-lg bg-white focus:outline-0 focus:ring-2 focus:ring-[#4A90E2]/50 text-gray-800"
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-semibold text-gray-700 mb-2">Ghi chú</label>
+                <textarea
+                  value={assignForm.ghi_chu}
+                  onChange={(e) => setAssignForm({ ...assignForm, ghi_chu: e.target.value })}
+                  rows={3}
+                  className="w-full px-4 py-2.5 border border-gray-200 rounded-lg bg-white focus:outline-0 focus:ring-2 focus:ring-[#4A90E2]/50 text-gray-800"
+                  placeholder="Nhập ghi chú (nếu có)"
+                />
+              </div>
+              <div className="flex justify-end space-x-3 pt-4 border-t border-gray-200">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowAssignForm(false);
+                    setAssignForm({
+                      id_benh_nhan: '',
+                      ngay_bat_dau: new Date().toISOString().split('T')[0],
+                      ghi_chu: ''
+                    });
+                  }}
+                  className="px-4 py-2 border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors text-sm font-semibold"
+                >
+                  Hủy
+                </button>
+                <button
+                  type="submit"
+                  className="flex items-center gap-2 px-4 py-2 bg-[#4A90E2] text-white rounded-lg hover:bg-[#4A90E2]/90 transition-colors text-sm font-semibold"
+                >
+                  <span className="material-symbols-outlined text-base" style={{ fontVariationSettings: "'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24" }}>add</span>
+                  <span>Gán bệnh nhân</span>
+                </button>
+              </div>
+            </form>
           </div>
         </div>
       )}

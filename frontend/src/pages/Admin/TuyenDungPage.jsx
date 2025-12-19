@@ -8,6 +8,10 @@ export default function TuyenDungPage() {
   const [activeTab, setActiveTab] = useState('tin-tuyen-dung');
   const [showModal, setShowModal] = useState(false);
   const [editing, setEditing] = useState(null);
+  const [media, setMedia] = useState([]);
+  const [uploadingMedia, setUploadingMedia] = useState(false);
+  const [selectedHoSo, setSelectedHoSo] = useState(null);
+  const [showCvModal, setShowCvModal] = useState(false);
   const [formData, setFormData] = useState({
     tieu_de: '',
     mo_ta: '',
@@ -64,7 +68,60 @@ export default function TuyenDungPage() {
     }
   };
 
-  const handleEdit = (ttd) => {
+  const loadMedia = async (id) => {
+    try {
+      const response = await tuyenDungAPI.getMediaTinTuyenDung(id);
+      setMedia(response.data || []);
+    } catch (error) {
+      console.error('Error loading media:', error);
+      setMedia([]);
+    }
+  };
+
+  const handleUploadMedia = async (files) => {
+    if (!editing?.id) {
+      alert('Vui lòng lưu tin tuyển dụng trước khi upload ảnh');
+      return;
+    }
+
+    if (!files || files.length === 0) {
+      return;
+    }
+
+    try {
+      setUploadingMedia(true);
+      const formData = new FormData();
+      
+      // Append tất cả các file
+      for (let i = 0; i < files.length; i++) {
+        formData.append('files', files[i]);
+      }
+      
+      const response = await tuyenDungAPI.addMediaTinTuyenDung(editing.id, formData);
+      if (response.success) {
+        await loadMedia(editing.id);
+        alert(`Upload thành công ${response.data?.length || files.length} ảnh`);
+      }
+    } catch (error) {
+      alert('Lỗi upload: ' + error.message);
+    } finally {
+      setUploadingMedia(false);
+    }
+  };
+
+  const handleDeleteMedia = async (mediaId) => {
+    if (!confirm('Bạn có chắc muốn xóa ảnh này?')) return;
+    
+    try {
+      await tuyenDungAPI.deleteMediaTinTuyenDung(editing.id, mediaId);
+      await loadMedia(editing.id);
+      alert('Xóa ảnh thành công');
+    } catch (error) {
+      alert('Lỗi: ' + error.message);
+    }
+  };
+
+  const handleEdit = async (ttd) => {
     setEditing(ttd);
     setFormData({
       tieu_de: ttd.tieu_de || '',
@@ -76,6 +133,12 @@ export default function TuyenDungPage() {
       trang_thai: ttd.trang_thai || 'dang_tuyen',
     });
     setShowModal(true);
+    // Load media khi edit
+    if (ttd.id) {
+      await loadMedia(ttd.id);
+    } else {
+      setMedia([]);
+    }
   };
 
   const handleDelete = async (id) => {
@@ -91,12 +154,26 @@ export default function TuyenDungPage() {
 
   const handleUpdateHoSo = async (id, trang_thai) => {
     try {
-      await tuyenDungAPI.updateHoSoUngTuyen(id, { trang_thai });
-      alert('Cập nhật trạng thái thành công');
+      const response = await tuyenDungAPI.updateHoSoUngTuyen(id, { trang_thai });
+      alert(response.message || 'Cập nhật trạng thái thành công');
       loadHoSoUngTuyens();
     } catch (error) {
       alert('Lỗi: ' + error.message);
     }
+  };
+
+  const handleViewCV = (hoSo) => {
+    setSelectedHoSo(hoSo);
+    setShowCvModal(true);
+  };
+
+  const getFileUrl = (url) => {
+    if (!url) return null;
+    if (url.startsWith('http://') || url.startsWith('https://')) {
+      return url;
+    }
+    const baseUrl = import.meta.env.VITE_API_URL?.replace('/api', '') || 'http://localhost:4545';
+    return `${baseUrl}${url.startsWith('/') ? url : '/' + url}`;
   };
 
   const resetForm = () => {
@@ -109,6 +186,16 @@ export default function TuyenDungPage() {
       ngay_het_han: '',
       trang_thai: 'dang_tuyen',
     });
+    setMedia([]);
+  };
+
+  const getImageUrl = (url) => {
+    if (!url) return null;
+    if (url.startsWith('http://') || url.startsWith('https://')) {
+      return url;
+    }
+    const baseUrl = import.meta.env.VITE_API_URL?.replace('/api', '') || 'http://localhost:4545';
+    return `${baseUrl}${url.startsWith('/') ? url : '/' + url}`;
   };
 
   return (
@@ -243,6 +330,7 @@ export default function TuyenDungPage() {
                         <th className="px-6 py-4 text-left text-xs font-medium text-gray-600 uppercase tracking-wider">Email</th>
                         <th className="px-6 py-4 text-left text-xs font-medium text-gray-600 uppercase tracking-wider">SĐT</th>
                         <th className="px-6 py-4 text-left text-xs font-medium text-gray-600 uppercase tracking-wider">Vị trí</th>
+                        <th className="px-6 py-4 text-left text-xs font-medium text-gray-600 uppercase tracking-wider">CV</th>
                         <th className="px-6 py-4 text-left text-xs font-medium text-gray-600 uppercase tracking-wider">Trạng thái</th>
                         <th className="px-6 py-4 text-left text-xs font-medium text-gray-600 uppercase tracking-wider">Thao tác</th>
                       </tr>
@@ -261,6 +349,21 @@ export default function TuyenDungPage() {
                           <td className="px-6 py-5 text-sm text-gray-900">{hs.email}</td>
                           <td className="px-6 py-5 text-sm text-gray-900">{hs.so_dien_thoai}</td>
                           <td className="px-6 py-5 text-sm text-gray-900">{hs.vi_tri}</td>
+                          <td className="px-6 py-5">
+                            {hs.file_cv ? (
+                              <button
+                                onClick={() => handleViewCV(hs)}
+                                className="flex items-center gap-1 px-3 py-1.5 bg-[#4A90E2]/10 text-[#4A90E2] rounded-lg hover:bg-[#4A90E2]/20 transition-colors text-xs font-semibold"
+                              >
+                                <span className="material-symbols-outlined text-sm" style={{ fontVariationSettings: "'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24" }}>
+                                  description
+                                </span>
+                                <span>Xem CV</span>
+                              </button>
+                            ) : (
+                              <span className="text-xs text-gray-400">Chưa có CV</span>
+                            )}
+                          </td>
                           <td className="px-6 py-5 whitespace-nowrap">
                             <span className={`px-3 py-1 text-xs font-semibold rounded-full ${
                               hs.trang_thai === 'trung_tuyen' ? 'bg-green-100 text-green-800' :
@@ -404,6 +507,70 @@ export default function TuyenDungPage() {
                   </select>
                 </div>
               </div>
+              {/* Media Gallery - chỉ hiển thị khi đang edit */}
+              {editing && editing.id && (
+                <div className="bg-gray-50 rounded-xl p-6 border border-gray-200">
+                  <h3 className="text-lg font-bold text-gray-800 mb-4 pb-3 border-b border-gray-200">
+                    Ảnh tin tuyển dụng
+                  </h3>
+                  
+                  {/* Upload button - Cho phép chọn nhiều file */}
+                  <div className="mb-4">
+                    <input
+                      type="file"
+                      accept="image/jpeg,image/jpg,image/png,image/gif,image/webp"
+                      multiple
+                      onChange={(e) => {
+                        const files = Array.from(e.target.files || []);
+                        if (files.length > 0) {
+                          handleUploadMedia(files);
+                        }
+                        e.target.value = ''; // Reset input
+                      }}
+                      className="w-full px-4 py-2.5 border border-gray-200 rounded-lg bg-white focus:outline-0 focus:ring-2 focus:ring-[#4A90E2]/50 text-gray-800 text-sm"
+                      disabled={uploadingMedia}
+                    />
+                    <p className="text-xs text-gray-500 mt-1">
+                      Có thể chọn nhiều ảnh cùng lúc (Ctrl/Cmd + Click hoặc Shift + Click)
+                    </p>
+                    {uploadingMedia && (
+                      <p className="text-sm text-gray-500 mt-2">Đang upload...</p>
+                    )}
+                  </div>
+
+                  {/* Media grid */}
+                  {media.length > 0 ? (
+                    <div className="grid grid-cols-3 gap-4">
+                      {media.map((item) => (
+                        <div key={item.id} className="relative group">
+                          <img
+                            src={getImageUrl(item.url)}
+                            alt={item.mo_ta || 'Media'}
+                            className="w-full h-32 object-cover rounded-lg"
+                            onError={(e) => {
+                              e.target.src = 'https://via.placeholder.com/300x200?text=Image+Error';
+                            }}
+                          />
+                          <button
+                            onClick={() => handleDeleteMedia(item.id)}
+                            className="absolute top-2 right-2 bg-red-500 text-white rounded-full p-1 opacity-0 group-hover:opacity-100 transition-opacity"
+                            title="Xóa ảnh"
+                          >
+                            <span className="material-symbols-outlined text-sm" style={{ fontVariationSettings: "'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24" }}>
+                              delete
+                            </span>
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="text-sm text-gray-500 text-center py-4">
+                      Chưa có ảnh nào. Upload ảnh để hiển thị.
+                    </p>
+                  )}
+                </div>
+              )}
+
               <div className="flex justify-end space-x-3 pt-4 border-t border-gray-200">
                 <button
                   type="button"
@@ -425,6 +592,96 @@ export default function TuyenDungPage() {
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* Modal xem CV */}
+      {showCvModal && selectedHoSo && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 font-raleway p-4">
+          <div className="bg-white rounded-xl p-6 lg:p-8 w-full max-w-4xl max-h-[90vh] overflow-y-auto shadow-2xl">
+            <div className="flex items-center justify-between mb-6 pb-4 border-b border-gray-200">
+              <h2 className="text-2xl font-black text-gray-800">
+                CV của {selectedHoSo.ho_ten}
+              </h2>
+              <button
+                onClick={() => {
+                  setShowCvModal(false);
+                  setSelectedHoSo(null);
+                }}
+                className="flex items-center justify-center rounded-lg h-8 w-8 text-gray-600 hover:bg-gray-100 transition-colors"
+                title="Đóng"
+              >
+                <span className="material-symbols-outlined" style={{ fontVariationSettings: "'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24" }}>close</span>
+              </button>
+            </div>
+
+            <div className="space-y-4">
+              <div className="grid grid-cols-2 gap-4 mb-4">
+                <div>
+                  <p className="text-sm font-semibold text-gray-600">Họ và tên:</p>
+                  <p className="text-base text-gray-900">{selectedHoSo.ho_ten}</p>
+                </div>
+                <div>
+                  <p className="text-sm font-semibold text-gray-600">Email:</p>
+                  <p className="text-base text-gray-900">{selectedHoSo.email}</p>
+                </div>
+                <div>
+                  <p className="text-sm font-semibold text-gray-600">Số điện thoại:</p>
+                  <p className="text-base text-gray-900">{selectedHoSo.so_dien_thoai}</p>
+                </div>
+                <div>
+                  <p className="text-sm font-semibold text-gray-600">Vị trí ứng tuyển:</p>
+                  <p className="text-base text-gray-900">{selectedHoSo.vi_tri}</p>
+                </div>
+                <div>
+                  <p className="text-sm font-semibold text-gray-600">Ngày nộp:</p>
+                  <p className="text-base text-gray-900">
+                    {selectedHoSo.ngay_nop ? new Date(selectedHoSo.ngay_nop).toLocaleDateString('vi-VN') : 'N/A'}
+                  </p>
+                </div>
+                <div>
+                  <p className="text-sm font-semibold text-gray-600">Trạng thái:</p>
+                  <span className={`px-3 py-1 text-xs font-semibold rounded-full inline-block ${
+                    selectedHoSo.trang_thai === 'trung_tuyen' ? 'bg-green-100 text-green-800' :
+                    selectedHoSo.trang_thai === 'tu_choi' ? 'bg-red-100 text-red-800' :
+                    selectedHoSo.trang_thai === 'phong_van' ? 'bg-yellow-100 text-yellow-800' :
+                    'bg-gray-100 text-gray-800'
+                  }`}>
+                    {selectedHoSo.trang_thai?.replace('_', ' ')}
+                  </span>
+                </div>
+              </div>
+
+              {selectedHoSo.file_cv && (
+                <div className="mt-6">
+                  <h3 className="text-lg font-bold text-gray-800 mb-4">File CV</h3>
+                  <div className="border border-gray-200 rounded-lg p-4 bg-gray-50">
+                    {selectedHoSo.file_cv.toLowerCase().endsWith('.pdf') ? (
+                      <iframe
+                        src={getFileUrl(selectedHoSo.file_cv)}
+                        className="w-full h-[600px] rounded-lg"
+                        title="CV PDF"
+                      />
+                    ) : (
+                      <div className="text-center">
+                        <a
+                          href={getFileUrl(selectedHoSo.file_cv)}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-2 px-4 py-2 bg-[#4A90E2] text-white rounded-lg hover:bg-[#4A90E2]/90 transition-colors"
+                        >
+                          <span className="material-symbols-outlined" style={{ fontVariationSettings: "'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24" }}>
+                            download
+                          </span>
+                          <span>Tải xuống CV</span>
+                        </a>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
+            </div>
           </div>
         </div>
       )}

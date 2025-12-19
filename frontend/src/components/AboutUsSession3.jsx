@@ -1,28 +1,29 @@
 const AboutUsSession3 = () => {
-  const timelineEvents = [
+  const coreValues = [
     {
-      year: "1990",
-      title: "Khởi nguồn từ sự yêu thương",
+      title: "Nhân ái",
       description:
-        "Viện dưỡng lão được thành lập với mong muốn mang đến một mái ấm thật sự cho người cao tuổi. Những hoạt động đầu tiên tập trung vào chăm sóc sức khỏe cơ bản, tạo môi trường sinh hoạt an yên và gần gũi như gia đình.",
+        "Tôn trọng, thấu hiểu và đồng hành với người cao tuổi bằng sự tử tế và lòng trắc ẩn.",
     },
     {
-      year: "2000",
-      title: "Mở rộng cơ sở và dịch vụ",
+      title: "Chuyên nghiệp",
       description:
-        "Chúng tôi mở rộng khu sinh hoạt, bổ sung thêm các phòng chức năng và dịch vụ chăm sóc chuyên sâu. Đây là bước đi quan trọng giúp đáp ứng nhu cầu ngày càng lớn của cộng đồng và nâng cao chất lượng chăm sóc.",
+        "Cung cấp dịch vụ chăm sóc dựa trên tiêu chuẩn chuyên môn, quy trình chuẩn và đội ngũ nhân lực tận tâm.",
     },
     {
-      year: "2010",
-      title: "Ra mắt dịch vụ chăm sóc tại nhà",
+      title: "An toàn & Chất lượng",
       description:
-        "Bên cạnh chăm sóc nội trú, chúng tôi triển khai dịch vụ chăm sóc sức khỏe tại nhà để hỗ trợ những gia đình cần đồng hành trong việc chăm sóc cha mẹ và người thân lớn tuổi. Dịch vụ được đón nhận và phát triển mạnh mẽ.",
+        "Đảm bảo mọi hoạt động chăm sóc đều hướng tới an toàn tối đa và chất lượng bền vững.",
     },
     {
-      year: "2020",
-      title: "Phát triển hệ thống trên toàn quốc",
+      title: "Hợp tác & Chia sẻ",
       description:
-        "Chúng tôi chính thức mở rộng mô hình viện dưỡng lão và chăm sóc tại nhà đến nhiều tỉnh thành, nâng tầm chất lượng dịch vụ và xây dựng đội ngũ nhân sự chuyên nghiệp, tận tâm trên toàn quốc.",
+        "Phối hợp chặt chẽ với gia đình, cộng đồng và các tổ chức chuyên môn để nâng cao hiệu quả chăm sóc.",
+    },
+    {
+      title: "Đổi mới & Phát triển",
+      description:
+        "Không ngừng cải tiến mô hình chăm sóc, ứng dụng công nghệ và nâng cao trình độ nhân lực để đáp ứng nhu cầu ngày càng cao của xã hội.",
     },
   ];
 
@@ -31,20 +32,20 @@ const AboutUsSession3 = () => {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Title */}
         <h2 className="text-4xl md:text-5xl lg:text-6xl font-raleway-bold text-gray-800 mb-12 md:mb-16 leading-tight">
-          HÀNH TRÌNH CỦA CHÚNG TÔI
+          GIÁ TRỊ CỐT LÕI
         </h2>
 
         {/* Timeline */}
         <div className="relative">
           {/* Timeline Events */}
           <div className="space-y-12 md:space-y-16">
-            {timelineEvents.map((event, index) => (
+            {coreValues.map((value, index) => (
               <div key={index} className="relative pl-20 md:pl-32">
                 {/* Timeline Dot */}
                 <div className="absolute left-6 md:left-10 top-2 w-4 h-4 bg-primary rounded-full z-10"></div>
 
                 {/* Connecting Line - starts below the dot, ends before next dot */}
-                {index < timelineEvents.length - 1 && (
+                {index < coreValues.length - 1 && (
                   <>
                     {/* Line for mobile - centered on circle: left-6 (24px) + w-4/2 (8px) - w-0.5/2 (1px) = 31px */}
                     <div
@@ -65,19 +66,14 @@ const AboutUsSession3 = () => {
 
                 {/* Content */}
                 <div className="space-y-2 md:space-y-3">
-                  {/* Year */}
-                  <div className="text-xl md:text-2xl font-raleway-bold text-gray-800">
-                    {event.year}
-                  </div>
-
                   {/* Title */}
                   <h3 className="text-2xl md:text-3xl lg:text-4xl font-raleway-bold text-gray-800 leading-tight">
-                    {event.title}
+                    {value.title}
                   </h3>
 
                   {/* Description */}
                   <p className="text-base md:text-lg text-gray-600 font-raleway-regular leading-relaxed max-w-3xl">
-                    {event.description}
+                    {value.description}
                   </p>
                 </div>
               </div>

@@ -1,9 +1,12 @@
 import pool from '../config/database.js';
+import { buildLimitOffsetClause, sanitizeLimit } from '../utils/queryHelpers.js';
 
 export const getAllSuKien = async (req, res, next) => {
   try {
     const { page = 1, limit = 10, search, trang_thai, start_date, end_date } = req.query;
-    const offset = (page - 1) * limit;
+    const safePage = Math.max(1, Math.floor(Number(page) || 1));
+    const limitValue = sanitizeLimit(limit, 10);
+    const offset = (safePage - 1) * limitValue;
 
     let query = 'SELECT * FROM su_kien WHERE da_xoa = 0';
     const params = [];
@@ -23,8 +26,8 @@ export const getAllSuKien = async (req, res, next) => {
       params.push(start_date, end_date);
     }
 
-    query += ' ORDER BY ngay DESC LIMIT ? OFFSET ?';
-    params.push(parseInt(limit), offset);
+    query += ' ORDER BY ngay DESC';
+    query += buildLimitOffsetClause(limitValue, offset);
 
     const [suKiens] = await pool.execute(query, params);
 

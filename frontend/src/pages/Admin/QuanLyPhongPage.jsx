@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { phanKhuAPI, phongNewAPI, uploadAPI, phongAPI } from '../../services/api';
+import { phanKhuAPI, phongNewAPI, uploadAPI, phongAPI, loaiPhongAPI } from '../../services/api';
 
 export default function QuanLyPhongPage() {
   const [activeTab, setActiveTab] = useState('phan-khu'); // 'phan-khu' or 'phong'
@@ -21,7 +21,9 @@ export default function QuanLyPhongPage() {
   const [loadingPhong, setLoadingPhong] = useState(true);
   const [showPhongModal, setShowPhongModal] = useState(false);
   const [editingPhong, setEditingPhong] = useState(null);
+  const [loaiPhongs, setLoaiPhongs] = useState([]);
   const [phongForm, setPhongForm] = useState({
+    id_loai_phong: '',
     id_phan_khu: '',
     ten_phong: '',
     so_phong: '',
@@ -38,6 +40,8 @@ export default function QuanLyPhongPage() {
   const [selectedPhanKhu, setSelectedPhanKhu] = useState('');
   const [phongTrangThaiFilter, setPhongTrangThaiFilter] = useState('');
   const [phongSearch, setPhongSearch] = useState('');
+  const [showPhongDetailModal, setShowPhongDetailModal] = useState(false);
+  const [selectedPhongDetail, setSelectedPhongDetail] = useState(null);
 
   useEffect(() => {
     if (activeTab === 'phan-khu') {
@@ -45,6 +49,7 @@ export default function QuanLyPhongPage() {
     } else {
       loadPhanKhus(); // Load phân khu để có thể chọn khi tạo/sửa phòng và filter
       loadPhongs();
+      loadLoaiPhongs(); // Load loại phòng để có thể chọn khi tạo/sửa phòng
     }
   }, [activeTab]);
 
@@ -77,6 +82,16 @@ export default function QuanLyPhongPage() {
       alert('Lỗi khi tải danh sách phòng: ' + error.message);
     } finally {
       setLoadingPhong(false);
+    }
+  };
+
+  // Load loại phòng
+  const loadLoaiPhongs = async () => {
+    try {
+      const response = await loaiPhongAPI.getAll();
+      setLoaiPhongs(response.data || []);
+    } catch (error) {
+      console.error('Error loading loai phongs:', error);
     }
   };
 
@@ -137,6 +152,7 @@ export default function QuanLyPhongPage() {
     try {
       const submitData = {
         ...phongForm,
+        id_loai_phong: phongForm.id_loai_phong || null,
         so_giuong: phongForm.so_giuong ? parseInt(phongForm.so_giuong) : null,
         dien_tich: phongForm.dien_tich ? parseFloat(phongForm.dien_tich) : null,
         anh_1: phongForm.anh_1 || null,
@@ -166,6 +182,7 @@ export default function QuanLyPhongPage() {
       const phongData = fullPhong.data;
       setEditingPhong(phongData);
       setPhongForm({
+        id_loai_phong: phongData.id_loai_phong || '',
         id_phan_khu: phongData.id_phan_khu || '',
         ten_phong: phongData.ten_phong || '',
         so_phong: phongData.so_phong || '',
@@ -198,6 +215,7 @@ export default function QuanLyPhongPage() {
 
   const resetPhongForm = () => {
     setPhongForm({
+      id_loai_phong: '',
       id_phan_khu: '',
       ten_phong: '',
       so_phong: '',
@@ -467,13 +485,25 @@ export default function QuanLyPhongPage() {
                         <th className="px-6 py-4 text-left text-xs font-medium text-gray-600 uppercase tracking-wider">Diện tích</th>
                         <th className="px-6 py-4 text-left text-xs font-medium text-gray-600 uppercase tracking-wider">Số người</th>
                         <th className="px-6 py-4 text-left text-xs font-medium text-gray-600 uppercase tracking-wider">Trạng thái</th>
-                        <th className="px-6 py-4 text-left text-xs font-medium text-gray-600 uppercase tracking-wider">Bệnh nhân</th>
                         <th className="px-6 py-4 text-left text-xs font-medium text-gray-600 uppercase tracking-wider">Thao tác</th>
                       </tr>
                     </thead>
                     <tbody className="bg-white divide-y divide-gray-200">
                       {phongs.map((p) => (
-                        <tr key={p.id} className="hover:bg-gray-50 transition-colors">
+                        <tr 
+                          key={p.id} 
+                          className="hover:bg-gray-50 transition-colors cursor-pointer"
+                          onClick={async () => {
+                            try {
+                              const fullPhong = await phongNewAPI.getById(p.id);
+                              setSelectedPhongDetail(fullPhong.data);
+                              setShowPhongDetailModal(true);
+                            } catch (error) {
+                              console.error('Error loading phong detail:', error);
+                              alert('Lỗi khi tải thông tin phòng: ' + error.message);
+                            }
+                          }}
+                        >
                           <td className="px-6 py-5 text-sm text-gray-900">{p.ten_khu}</td>
                           <td className="px-6 py-5 font-semibold text-gray-900">{p.ten_phong}</td>
                           <td className="px-6 py-5 text-sm text-gray-900">{p.so_phong || '-'}</td>
@@ -502,57 +532,8 @@ export default function QuanLyPhongPage() {
                               {p.trang_thai?.replace('_', ' ')}
                             </span>
                           </td>
-                          <td className="px-6 py-5">
-                            {p.benh_nhans && p.benh_nhans.length > 0 ? (
-                              <div className="space-y-2">
-                                {p.benh_nhans.map((bn) => (
-                                  <div key={bn.id} className="text-sm flex items-center gap-2 flex-wrap">
-                                    <a
-                                      href={`/admin/benh-nhan/${bn.id_benh_nhan}`}
-                                      className="text-[#4A90E2] hover:text-[#4A90E2]/80 hover:underline font-medium"
-                                      target="_blank"
-                                      rel="noopener noreferrer"
-                                    >
-                                      {bn.ho_ten}
-                                    </a>
-                                    {bn.giuong && (
-                                      <span className="text-gray-500 text-xs">(G{bn.giuong})</span>
-                                    )}
-                                    {bn.loai_dich_vu && (
-                                      <span className="text-xs px-2 py-0.5 rounded-full bg-[#4A90E2]/20 text-[#4A90E2] font-medium">
-                                        {bn.loai_dich_vu.replace('_', ' ')}
-                                      </span>
-                                    )}
-                                    <div className="flex gap-1 ml-auto">
-                                      <button
-                                        onClick={() => handleDoiPhong(bn, p)}
-                                        className="flex items-center gap-1 text-xs px-2 py-1 bg-orange-50 text-orange-600 rounded-lg hover:bg-orange-100 transition-colors"
-                                        title="Đổi phòng"
-                                      >
-                                        <span className="material-symbols-outlined text-xs" style={{ fontVariationSettings: "'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24" }}>swap_horiz</span>
-                                        <span>Đổi</span>
-                                      </button>
-                                      <button
-                                        onClick={() => handleXoaBenhNhanKhoiPhong(bn.id, p.id)}
-                                        className="flex items-center gap-1 text-xs px-2 py-1 bg-red-50 text-red-600 rounded-lg hover:bg-red-100 transition-colors"
-                                        title="Xóa khỏi phòng"
-                                      >
-                                        <span className="material-symbols-outlined text-xs" style={{ fontVariationSettings: "'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24" }}>delete</span>
-                                        <span>Xóa</span>
-                                      </button>
-                                    </div>
-                                  </div>
-                                ))}
-                                <div className="text-xs text-gray-500 mt-1 font-medium">
-                                  Tổng: {p.benh_nhans.length} bệnh nhân
-                                </div>
-                              </div>
-                            ) : (
-                              <span className="text-gray-400 text-sm">Trống</span>
-                            )}
-                          </td>
                           <td className="px-6 py-5 whitespace-nowrap">
-                            <div className="flex items-center gap-2">
+                            <div className="flex items-center gap-2" onClick={(e) => e.stopPropagation()}>
                               <button
                                 onClick={() => handleEditPhong(p)}
                                 className="flex items-center gap-1 px-3 py-1.5 bg-[#4A90E2]/10 text-[#4A90E2] rounded-lg hover:bg-[#4A90E2]/20 transition-colors text-xs font-semibold"
@@ -707,6 +688,21 @@ export default function QuanLyPhongPage() {
                   <option value="">Chọn phân khu</option>
                   {phanKhus.map((pk) => (
                     <option key={pk.id} value={pk.id}>{pk.ten_khu}</option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className="block text-sm font-semibold text-gray-700 mb-2">
+                  Loại phòng
+                </label>
+                <select
+                  value={phongForm.id_loai_phong}
+                  onChange={(e) => setPhongForm({ ...phongForm, id_loai_phong: e.target.value })}
+                  className="w-full px-4 py-2.5 border border-gray-200 rounded-lg bg-white focus:outline-0 focus:ring-2 focus:ring-[#4A90E2]/50 text-gray-800"
+                >
+                  <option value="">Chọn loại phòng (tùy chọn)</option>
+                  {loaiPhongs.map((lp) => (
+                    <option key={lp.id} value={lp.id}>{lp.ten || `Loại phòng #${lp.id}`}</option>
                   ))}
                 </select>
               </div>
@@ -877,6 +873,179 @@ export default function QuanLyPhongPage() {
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* Modal: Chi tiết phòng */}
+      {showPhongDetailModal && selectedPhongDetail && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 font-raleway p-4">
+          <div className="bg-white rounded-xl p-6 lg:p-8 w-full max-w-4xl max-h-[90vh] overflow-y-auto shadow-2xl">
+            <div className="flex items-center justify-between mb-6 pb-4 border-b border-gray-200">
+              <h2 className="text-2xl font-black text-gray-800">Chi tiết phòng</h2>
+              <button
+                onClick={() => {
+                  setShowPhongDetailModal(false);
+                  setSelectedPhongDetail(null);
+                }}
+                className="flex items-center justify-center rounded-lg h-8 w-8 text-gray-600 hover:bg-gray-100 transition-colors"
+                title="Đóng"
+              >
+                <span className="material-symbols-outlined" style={{ fontVariationSettings: "'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24" }}>close</span>
+              </button>
+            </div>
+
+            <div className="space-y-6">
+              {/* Thông tin phòng */}
+              <div className="bg-gray-50 rounded-xl p-6 border border-gray-200">
+                <h3 className="text-lg font-bold text-gray-800 mb-4 pb-3 border-b border-gray-200">Thông tin phòng</h3>
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <dt className="text-sm font-medium text-gray-600 mb-1">Phân khu</dt>
+                    <dd className="text-gray-900 font-semibold">{selectedPhongDetail.ten_khu || '-'}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-sm font-medium text-gray-600 mb-1">Tên phòng</dt>
+                    <dd className="text-gray-900 font-semibold">{selectedPhongDetail.ten_phong || '-'}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-sm font-medium text-gray-600 mb-1">Số phòng</dt>
+                    <dd className="text-gray-900 font-semibold">{selectedPhongDetail.so_phong || '-'}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-sm font-medium text-gray-600 mb-1">Số giường</dt>
+                    <dd className="text-gray-900 font-semibold">{selectedPhongDetail.so_giuong || '-'}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-sm font-medium text-gray-600 mb-1">Diện tích</dt>
+                    <dd className="text-gray-900 font-semibold">{selectedPhongDetail.dien_tich ? `${selectedPhongDetail.dien_tich} m²` : '-'}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-sm font-medium text-gray-600 mb-1">Số người tối đa</dt>
+                    <dd className="text-gray-900 font-semibold">{selectedPhongDetail.so_nguoi_toi_da || 1}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-sm font-medium text-gray-600 mb-1">Trạng thái</dt>
+                    <dd>
+                      <span className={`px-3 py-1 text-xs font-semibold rounded-full ${
+                        selectedPhongDetail.trang_thai === 'trong' ? 'bg-green-100 text-green-800' :
+                        selectedPhongDetail.trang_thai === 'co_nguoi' ? 'bg-yellow-100 text-yellow-800' :
+                        'bg-red-100 text-red-800'
+                      }`}>
+                        {selectedPhongDetail.trang_thai?.replace('_', ' ') || '-'}
+                      </span>
+                    </dd>
+                  </div>
+                  {selectedPhongDetail.mo_ta && (
+                    <div className="col-span-2">
+                      <dt className="text-sm font-medium text-gray-600 mb-1">Mô tả</dt>
+                      <dd className="text-gray-900">{selectedPhongDetail.mo_ta}</dd>
+                    </div>
+                  )}
+                </div>
+
+                {/* Hình ảnh phòng */}
+                {(selectedPhongDetail.anh_1 || selectedPhongDetail.anh_2 || selectedPhongDetail.anh_3) && (
+                  <div className="mt-6 pt-6 border-t border-gray-200">
+                    <h4 className="text-sm font-semibold text-gray-700 mb-3">Hình ảnh phòng</h4>
+                    <div className="grid grid-cols-3 gap-4">
+                      {[selectedPhongDetail.anh_1, selectedPhongDetail.anh_2, selectedPhongDetail.anh_3].map((anh, index) => (
+                        anh && (
+                          <div key={index} className="relative aspect-video rounded-lg overflow-hidden border border-gray-200">
+                            <img
+                              src={anh}
+                              alt={`Ảnh phòng ${index + 1}`}
+                              className="w-full h-full object-cover"
+                              onError={(e) => {
+                                e.target.style.display = 'none';
+                              }}
+                            />
+                          </div>
+                        )
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {/* Danh sách bệnh nhân */}
+              <div className="bg-white rounded-xl border border-gray-200 overflow-hidden">
+                <div className="bg-gray-50 px-6 py-4 border-b border-gray-200">
+                  <h3 className="text-lg font-bold text-gray-800">
+                    Danh sách bệnh nhân ({selectedPhongDetail.benh_nhans?.length || 0})
+                  </h3>
+                </div>
+                {selectedPhongDetail.benh_nhans && selectedPhongDetail.benh_nhans.length > 0 ? (
+                  <div className="divide-y divide-gray-200">
+                    {selectedPhongDetail.benh_nhans.map((bn) => (
+                      <div key={bn.id} className="px-6 py-4 hover:bg-gray-50 transition-colors">
+                        <div className="flex items-center justify-between">
+                          <div className="flex items-center gap-3 flex-1">
+                            <div className="w-10 h-10 bg-[#4A90E2] rounded-full flex items-center justify-center text-white font-semibold text-sm">
+                              {bn.ho_ten?.charAt(0)?.toUpperCase() || '?'}
+                            </div>
+                            <div className="flex-1">
+                              <a
+                                href={`/admin/benh-nhan/${bn.id_benh_nhan}`}
+                                className="text-[#4A90E2] hover:text-[#4A90E2]/80 hover:underline font-semibold text-base"
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                onClick={(e) => e.stopPropagation()}
+                              >
+                                {bn.ho_ten}
+                              </a>
+                              <div className="flex items-center gap-3 mt-1">
+                                {bn.giuong && (
+                                  <span className="text-sm text-gray-600 flex items-center gap-1">
+                                    <span className="material-symbols-outlined text-base" style={{ fontVariationSettings: "'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24" }}>bed</span>
+                                    Giường {bn.giuong}
+                                  </span>
+                                )}
+                                {bn.loai_dich_vu && (
+                                  <span className="text-xs px-2 py-1 rounded-full bg-[#4A90E2]/20 text-[#4A90E2] font-medium">
+                                    {bn.loai_dich_vu.replace('_', ' ')}
+                                  </span>
+                                )}
+                              </div>
+                            </div>
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <button
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                handleDoiPhong(bn, selectedPhongDetail);
+                              }}
+                              className="flex items-center gap-1 px-3 py-1.5 bg-orange-50 text-orange-600 rounded-lg hover:bg-orange-100 transition-colors text-sm font-semibold"
+                              title="Đổi phòng"
+                            >
+                              <span className="material-symbols-outlined text-base" style={{ fontVariationSettings: "'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24" }}>swap_horiz</span>
+                              <span>Đổi phòng</span>
+                            </button>
+                            <button
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                handleXoaBenhNhanKhoiPhong(bn.id, selectedPhongDetail.id);
+                              }}
+                              className="flex items-center gap-1 px-3 py-1.5 bg-red-50 text-red-600 rounded-lg hover:bg-red-100 transition-colors text-sm font-semibold"
+                              title="Xóa khỏi phòng"
+                            >
+                              <span className="material-symbols-outlined text-base" style={{ fontVariationSettings: "'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24" }}>delete</span>
+                              <span>Xóa</span>
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="p-12 text-center">
+                    <span className="material-symbols-outlined text-6xl text-gray-300 mb-4" style={{ fontVariationSettings: "'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24" }}>person_off</span>
+                    <p className="text-gray-500 text-lg mb-2">Phòng trống</p>
+                    <p className="text-gray-400 text-sm">Chưa có bệnh nhân nào ở trong phòng này</p>
+                  </div>
+                )}
+              </div>
+            </div>
           </div>
         </div>
       )}

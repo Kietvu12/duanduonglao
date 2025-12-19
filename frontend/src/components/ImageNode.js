@@ -1,4 +1,5 @@
 import { DecoratorNode } from 'lexical';
+import { createElement } from 'react';
 
 export class ImageNode extends DecoratorNode {
   static getType() {
@@ -16,30 +17,14 @@ export class ImageNode extends DecoratorNode {
   }
 
   createDOM() {
-    const span = document.createElement('span');
-    span.style.display = 'block';
-    span.style.margin = '10px 0';
-    
-    const img = document.createElement('img');
-    img.src = this.__src;
-    img.alt = this.__altText;
-    img.style.maxWidth = '100%';
-    img.style.height = 'auto';
-    img.style.display = 'block';
-    img.style.margin = '0 auto';
-    img.style.borderRadius = '4px';
-    
-    span.appendChild(img);
-    return span;
+    const div = document.createElement('div');
+    div.style.display = 'block';
+    div.style.margin = '16px 0';
+    div.style.textAlign = 'center';
+    return div;
   }
 
-  updateDOM(prevNode, dom) {
-    const img = dom.querySelector('img');
-    if (img && prevNode.__src !== this.__src) {
-      img.src = this.__src;
-      img.alt = this.__altText;
-      return true;
-    }
+  updateDOM() {
     return false;
   }
 
@@ -70,6 +55,15 @@ export class ImageNode extends DecoratorNode {
     };
   }
 
+  exportDOM() {
+    // Export ImageNode as HTML <img> tag
+    const element = document.createElement('img');
+    element.setAttribute('src', this.__src);
+    element.setAttribute('alt', this.__altText);
+    element.setAttribute('style', 'max-width: 100%; height: auto; display: block; margin: 10px auto; border-radius: 4px;');
+    return { element };
+  }
+
   getSrc() {
     return this.__src;
   }
@@ -89,8 +83,25 @@ export class ImageNode extends DecoratorNode {
   }
 
   decorate() {
-    // DecoratorNode doesn't need JSX, it uses createDOM instead
-    return null;
+    // DecoratorNode.decorate() must return a React element
+    return createElement('img', {
+      src: this.__src,
+      alt: this.__altText,
+      style: {
+        maxWidth: '100%',
+        height: 'auto',
+        display: 'block',
+        margin: '10px auto',
+        borderRadius: '4px'
+      },
+      onError: (e) => {
+        console.error('Error loading image in editor:', this.__src);
+        e.target.style.display = 'none';
+      },
+      onLoad: () => {
+        console.log('Image loaded successfully in editor:', this.__src);
+      }
+    });
   }
 }
 

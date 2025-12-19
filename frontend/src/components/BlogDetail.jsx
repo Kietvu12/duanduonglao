@@ -1,18 +1,169 @@
+import { useState, useEffect } from 'react';
 import outside1 from '../assets/Outside1.png';
 import outside2 from '../assets/Outside2.png';
+import { baiVietAPI } from '../services/api';
+import { normalizeImageUrl, normalizeHtmlContent } from '../utils/imageUtils';
 
 const BlogDetail = ({ post, onBack }) => {
-  // Default post data if not provided
-  const postData = post || {
-    id: 1,
-    title: 'Outdoor Spaces',
-    date: '07/11/2025',
-    shortDescription: 'Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.',
-    category: 'Dịch vụ',
-    mainImage: outside1,
-    thumbnail1: outside2,
-    thumbnail2: outside2
+  const [postData, setPostData] = useState(null);
+  const [media, setMedia] = useState([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    if (post) {
+      loadPostDetail();
+    }
+  }, [post]);
+
+  const loadPostDetail = async () => {
+    if (!post?.id) {
+      setPostData(post);
+      setLoading(false);
+      return;
+    }
+
+    try {
+      setLoading(true);
+      // Fetch chi tiết bài viết nếu chưa có đầy đủ thông tin
+      if (!post.noi_dung) {
+        const response = await baiVietAPI.getById(post.id);
+        setPostData(response.data);
+        
+        // Load media nếu có
+        if (response.data.media && response.data.media.length > 0) {
+          setMedia(response.data.media);
+        } else {
+          // Thử load media riêng
+          try {
+            const mediaResponse = await baiVietAPI.getMedia(post.id);
+            setMedia(mediaResponse.data || []);
+          } catch (err) {
+            console.error('Error loading media:', err);
+          }
+        }
+      } else {
+        setPostData(post);
+        // Load media riêng
+        try {
+          const mediaResponse = await baiVietAPI.getMedia(post.id);
+          setMedia(mediaResponse.data || []);
+        } catch (err) {
+          console.error('Error loading media:', err);
+        }
+      }
+    } catch (error) {
+      console.error('Error loading post detail:', error);
+      setPostData(post); // Fallback to provided post data
+    } finally {
+      setLoading(false);
+    }
   };
+
+  // Format date từ database (YYYY-MM-DD) sang DD/MM/YYYY
+  const formatDate = (dateString) => {
+    if (!dateString) return '';
+    const date = new Date(dateString);
+    const day = String(date.getDate()).padStart(2, '0');
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const year = date.getFullYear();
+    return `${day}/${month}/${year}`;
+  };
+
+  // Lấy URL ảnh
+  const getImageUrl = (imagePath) => {
+    const normalizedUrl = normalizeImageUrl(imagePath);
+    return normalizedUrl || outside1;
+  };
+
+  // Lấy ảnh chính
+  const getMainImage = () => {
+    if (postData?.anh_dai_dien) {
+      return getImageUrl(postData.anh_dai_dien);
+    }
+    if (media.length > 0 && media[0].url) {
+      return getImageUrl(media[0].url);
+    }
+    return outside1;
+  };
+
+  // Lấy ảnh thumbnail
+  const getThumbnail1 = () => {
+    if (media.length > 1 && media[1].url) {
+      return getImageUrl(media[1].url);
+    }
+    if (media.length > 0 && media[0].url) {
+      return getImageUrl(media[0].url);
+    }
+    return outside2;
+  };
+
+  const getThumbnail2 = () => {
+    if (media.length > 2 && media[2].url) {
+      return getImageUrl(media[2].url);
+    }
+    if (media.length > 1 && media[1].url) {
+      return getImageUrl(media[1].url);
+    }
+    return outside2;
+  };
+
+  // Lấy mô tả ngắn từ database hoặc tự động tạo từ nội dung
+  const getShortDescription = () => {
+    // Ưu tiên dùng mo_ta_ngan từ database
+    if (postData?.mo_ta_ngan) {
+      return postData.mo_ta_ngan;
+    }
+    // Fallback: tự động tạo từ nội dung
+    if (!postData?.noi_dung) return '';
+    const text = postData.noi_dung.replace(/<[^>]*>/g, '');
+    return text.length > 200 ? text.substring(0, 200) + '...' : text;
+  };
+
+  // Mapping category từ tiếng Anh sang tiếng Việt
+  const getCategoryDisplayName = (category) => {
+    const categoryMap = {
+      'Activities': 'Hoạt động',
+      'Health': 'Sức khỏe',
+      'Guides': 'Hướng dẫn',
+      'Medical News': 'Tin tức y tế',
+      'Dịch vụ': 'Dịch vụ',
+      'Đời sống': 'Đời sống',
+      'Du lịch': 'Du lịch',
+      'Khác': 'Khác'
+    };
+    return categoryMap[category] || category; // Nếu không có trong map, trả về giá trị gốc
+  };
+
+  // Render HTML content
+  const renderContent = () => {
+    if (!postData?.noi_dung) return null;
+    const normalizedContent = normalizeHtmlContent(postData.noi_dung);
+    return <div dangerouslySetInnerHTML={{ __html: normalizedContent }} />;
+  };
+
+  if (loading) {
+    return (
+      <section className="w-full bg-white py-8 md:py-12">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="text-center py-12">
+            <p className="text-lg text-gray-600">Đang tải bài viết...</p>
+          </div>
+        </div>
+      </section>
+    );
+  }
+
+  if (!postData) {
+    return (
+      <section className="w-full bg-white py-8 md:py-12">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="text-center py-12">
+            <p className="text-lg text-red-600">Không tìm thấy bài viết</p>
+          </div>
+        </div>
+      </section>
+    );
+  }
 
   return (
     <section className="w-full bg-white py-8 md:py-12">
@@ -20,10 +171,14 @@ const BlogDetail = ({ post, onBack }) => {
         {/* Breadcrumb */}
         <nav className="mb-4">
           <span className="text-base md:text-lg font-raleway-semibold text-[#1e4028] hover:text-primary cursor-pointer" onClick={onBack}>
-            {postData.category || 'Dịch vụ'}
+            Blog
           </span>
           <span className="mx-2 text-gray-400">/</span>
-          <span className="text-base md:text-lg font-raleway-semibold text-[#1e4028]">{postData.title}</span>
+          <span className="text-base md:text-lg font-raleway-semibold text-[#1e4028] hover:text-primary cursor-pointer" onClick={onBack}>
+            {getCategoryDisplayName(postData.category || 'Khác')}
+          </span>
+          <span className="mx-2 text-gray-400">/</span>
+          <span className="text-base md:text-lg font-raleway-semibold text-[#1e4028]">{postData.tieu_de || postData.title}</span>
         </nav>
 
         {/* Main Content Grid */}
@@ -32,17 +187,17 @@ const BlogDetail = ({ post, onBack }) => {
           <div className="lg:col-span-5 space-y-6">
             {/* Title - Very Large */}
             <h1 className="text-5xl md:text-6xl lg:text-7xl xl:text-8xl font-raleway-bold text-[#242525] leading-tight">
-              {postData.title}
+              {postData.tieu_de || postData.title}
             </h1>
 
             {/* Date */}
             <p className="text-lg md:text-xl font-raleway-light text-black">
-              {postData.date}
+              {formatDate(postData.ngay_dang || postData.ngay_tao || postData.date)}
             </p>
 
             {/* Short Description */}
             <p className="text-base md:text-lg lg:text-xl text-[#606060] font-raleway-regular leading-relaxed">
-              {postData.shortDescription}
+              {getShortDescription()}
             </p>
           </div>
 
@@ -52,9 +207,12 @@ const BlogDetail = ({ post, onBack }) => {
               {/* Main Large Image - Vertical (2/3 width) */}
               <div className="md:col-span-3 w-full h-[400px] md:h-[500px] lg:h-[685px] rounded-lg overflow-hidden">
                 <img
-                  src={postData.mainImage || outside1}
-                  alt={postData.title}
+                  src={getMainImage()}
+                  alt={postData.tieu_de || postData.title}
                   className="w-full h-full object-cover"
+                  onError={(e) => {
+                    e.target.src = outside1;
+                  }}
                 />
               </div>
 
@@ -62,16 +220,22 @@ const BlogDetail = ({ post, onBack }) => {
               <div className="md:col-span-2 flex flex-col gap-4 h-[400px] md:h-[500px] lg:h-[685px]">
                 <div className="flex-1 w-full rounded-lg overflow-hidden">
                   <img
-                    src={postData.thumbnail1 || outside2}
-                    alt={`${postData.title} thumbnail 1`}
+                    src={getThumbnail1()}
+                    alt={`${postData.tieu_de || postData.title} thumbnail 1`}
                     className="w-full h-full object-cover"
+                    onError={(e) => {
+                      e.target.src = outside2;
+                    }}
                   />
                 </div>
                 <div className="flex-1 w-full rounded-lg overflow-hidden">
                   <img
-                    src={postData.thumbnail2 || outside2}
-                    alt={`${postData.title} thumbnail 2`}
+                    src={getThumbnail2()}
+                    alt={`${postData.tieu_de || postData.title} thumbnail 2`}
                     className="w-full h-full object-cover"
+                    onError={(e) => {
+                      e.target.src = outside2;
+                    }}
                   />
                 </div>
               </div>
@@ -79,50 +243,51 @@ const BlogDetail = ({ post, onBack }) => {
           </div>
         </div>
 
-        {/* Content Section with Image */}
-        <div className="mt-12 md:mt-16 lg:mt-20">
-          {/* Top Text Content - Full Width */}
-          <div className="max-w-7xl space-y-4 text-base md:text-lg lg:text-xl text-black font-raleway-regular leading-[58px] mb-8 md:mb-12">
-            <p>
-              Điều dưỡng viên chăm sóc hỗ trợ sinh hoạt, theo dõi tình trạng sức khỏe, luyện tập ở nhà của người cao tuổi theo giờ hoặc công việc cụ thể Chăm sóc người cao tuổi tại nhà bị bệnh nhất là những người bị bệnh tai biến nằm một chỗ, mất khả năng tự phục vụ khiến cho cả bệnh nhân lẫn người nhà đều hoang mang không biết phải làm thế nào cho hợp lý. Khi mà cuộc sống hiện đại ngày càng quay cuồng chiếm đi gần hết quỹ thời gian, khiến con người không thể chăm lo cho chu đáo cho ông bà - cha mẹ. Phải làm sao để chăm sóc cho người thân được tốt nhất ? làm sao có thể yên tâm với sức khỏe người thân bị bệnh ?...
-            </p>
-            <p>
-              Người cao tuổi các hệ miễn dịch ngày càng suy yếu đi rất dễ mắc các căn bệnh khác nếu sức khỏe không được đảm bảo. Việc chăm sóc đúng cách sẽ giúp người bệnh nhanh khỏe, mau lành bệnh, giảm thiểu đi những nguy cơ bị biến chứng…Trung tâm chăm sóc sức khỏe người cao tuổi OriHome hiểu được những mối lo ngại của bạn và sẽ giúp bạn điều này. Dịch vụ đa dạng, linh hoạt phong phú, giá cả hợp lý, phù hợp với Người cao tuổi không muốn hoặc không thể đến Trung tâm hay Bệnh viện, có những nhu cầu chăm sóc về Y tế liên tục hoặc ngắt quãng theo đ
-            </p>
-          </div>
-
-          {/* Center Image - Full Width */}
-          <div className="w-full mb-8 md:mb-12">
-            <div className="w-full h-64 md:h-80 lg:h-[426px] overflow-hidden rounded-lg">
-              <img
-                src={outside2}
-                alt="Chăm sóc người cao tuổi"
-                className="w-full h-full object-cover"
-              />
+        {/* Content Section */}
+        {postData.noi_dung && (
+          <div className="mt-12 md:mt-16 lg:mt-20">
+            {/* Content from API */}
+            <div className="max-w-7xl">
+              <div 
+                className="text-base md:text-lg lg:text-xl text-black font-raleway-regular leading-relaxed prose prose-lg max-w-none blog-content"
+                style={{ 
+                  lineHeight: '1.8',
+                  wordSpacing: '0.1em'
+                }}
+              >
+                {renderContent()}
+              </div>
+              <style>{`
+                .blog-content img {
+                  max-width: 100% !important;
+                  height: auto !important;
+                  display: block !important;
+                  margin: 20px auto !important;
+                  border-radius: 8px !important;
+                  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+                }
+              `}</style>
             </div>
-          </div>
 
-          {/* Bottom Text Content - Full Width */}
-          <div className="max-w-7xl space-y-4 text-base md:text-lg lg:text-xl text-black font-raleway-regular leading-[58px] mb-8 md:mb-12">
-            <p>
-              Điều dưỡng viên chăm sóc hỗ trợ sinh hoạt, theo dõi tình trạng sức khỏe, luyện tập ở nhà của người cao tuổi theo giờ hoặc công việc cụ thể Chăm sóc người cao tuổi tại nhà bị bệnh nhất là những người bị bệnh tai biến nằm một chỗ, mất khả năng tự phục vụ khiến cho cả bệnh nhân lẫn người nhà đều hoang mang không biết phải làm thế nào cho hợp lý. Khi mà cuộc sống hiện đại ngày càng quay cuồng chiếm đi gần hết quỹ thời gian, khiến con người không thể chăm lo cho chu đáo cho ông bà - cha mẹ. Phải làm sao để chăm sóc cho người thân được tốt nhất ? làm sao có thể yên tâm với sức khỏe người thân bị bệnh ?...
-            </p>
-            <p>
-              Người cao tuổi các hệ miễn dịch ngày càng suy yếu đi rất dễ mắc các căn bệnh khác nếu sức khỏe không được đảm bảo. Việc chăm sóc đúng cách sẽ giúp người bệnh nhanh khỏe, mau lành bệnh, giảm thiểu đi những nguy cơ bị biến chứng…Trung tâm chăm sóc sức khỏe người cao tuổi OriHome hiểu được những mối lo ngại của bạn và sẽ giúp bạn điều này. Dịch vụ đa dạng, linh hoạt phong phú, giá cả hợp lý, phù hợp với Người cao tuổi không muốn hoặc không thể đến Trung tâm hay Bệnh viện, có những nhu cầu chăm sóc về Y tế liên tục hoặc ngắt quãng theo đ
-            </p>
+            {/* Display additional media images if available */}
+            {media.length > 3 && (
+              <div className="mt-8 md:mt-12 grid grid-cols-1 md:grid-cols-2 gap-4">
+                {media.slice(3).map((item, index) => (
+                  <div key={index} className="w-full h-64 md:h-80 overflow-hidden rounded-lg">
+                    <img
+                      src={getImageUrl(item.url)}
+                      alt={item.mo_ta || `Image ${index + 4}`}
+                      className="w-full h-full object-cover"
+                      onError={(e) => {
+                        e.target.src = outside2;
+                      }}
+                    />
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
-
-          {/* Bottom Image - Full Width */}
-          <div className="w-full">
-            <div className="w-full h-64 md:h-80 lg:h-[426px] overflow-hidden rounded-lg">
-              <img
-                src={outside2}
-                alt="Chăm sóc người cao tuổi"
-                className="w-full h-full object-cover"
-              />
-            </div>
-          </div>
-        </div>
+        )}
       </div>
     </section>
   );

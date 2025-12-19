@@ -21,10 +21,59 @@ export default function LichThamBenhPage() {
     id_nguoi_than: '',
     ngay: '',
     khung_gio: '8_10',
+    loai: 'gap_mat',
     so_nguoi_di_cung: '',
     ghi_chu: '',
     trang_thai: 'cho_duyet',
   });
+  // States cho autocomplete bệnh nhân
+  const [benhNhanSearch, setBenhNhanSearch] = useState('');
+  const [showBenhNhanSuggestions, setShowBenhNhanSuggestions] = useState(false);
+  const [selectedBenhNhan, setSelectedBenhNhan] = useState(null);
+  const [isSelectingBenhNhan, setIsSelectingBenhNhan] = useState(false);
+  // States cho autocomplete người thân
+  const [nguoiThanSearch, setNguoiThanSearch] = useState('');
+  const [showNguoiThanSuggestions, setShowNguoiThanSuggestions] = useState(false);
+  const [selectedNguoiThan, setSelectedNguoiThan] = useState(null);
+  const [isSelectingNguoiThan, setIsSelectingNguoiThan] = useState(false);
+
+  // Hàm helper để format ngày sang YYYY-MM-DD cho input type="date"
+  const formatDateForInput = (dateValue) => {
+    if (!dateValue) return '';
+    
+    try {
+      // Nếu đã là string định dạng YYYY-MM-DD hoặc YYYY-MM-DD HH:MM:SS
+      if (typeof dateValue === 'string') {
+        const trimmed = dateValue.trim();
+        // Kiểm tra xem có phải định dạng YYYY-MM-DD không
+        if (trimmed.match(/^\d{4}-\d{2}-\d{2}/)) {
+          // Lấy 10 ký tự đầu (YYYY-MM-DD)
+          return trimmed.substring(0, 10);
+        }
+        // Nếu không, thử parse qua Date
+        const date = new Date(trimmed);
+        if (!isNaN(date.getTime())) {
+          const year = date.getFullYear();
+          const month = String(date.getMonth() + 1).padStart(2, '0');
+          const day = String(date.getDate()).padStart(2, '0');
+          return `${year}-${month}-${day}`;
+        }
+      }
+      
+      // Nếu là Date object hoặc number (timestamp)
+      const date = new Date(dateValue);
+      if (!isNaN(date.getTime())) {
+        const year = date.getFullYear();
+        const month = String(date.getMonth() + 1).padStart(2, '0');
+        const day = String(date.getDate()).padStart(2, '0');
+        return `${year}-${month}-${day}`;
+      }
+    } catch (error) {
+      console.error('Error formatting date:', error, dateValue);
+    }
+    
+    return '';
+  };
 
   useEffect(() => {
     loadBenhNhans();
@@ -81,7 +130,8 @@ export default function LichThamBenhPage() {
 
   const loadBenhNhans = async () => {
     try {
-      const response = await benhNhanAPI.getAll();
+      // Load tất cả bệnh nhân với limit lớn
+      const response = await benhNhanAPI.getAll({ index: 0, limit: 10000 });
       setBenhNhans(response.data || []);
     } catch (error) {
       console.error('Error loading benh nhans:', error);
@@ -91,14 +141,28 @@ export default function LichThamBenhPage() {
   const loadNguoiThans = async (benhNhanId) => {
     try {
       const response = await nguoiThanAPI.getAll({ id_benh_nhan: benhNhanId });
-      setNguoiThans(response.data || []);
+      const nguoiThansData = response.data || [];
+      setNguoiThans(nguoiThansData);
+      return nguoiThansData; // Trả về danh sách để sử dụng ngay
     } catch (error) {
       console.error('Error loading nguoi thans:', error);
+      return [];
     }
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    
+    // Validation
+    if (!formData.id_benh_nhan || !selectedBenhNhan) {
+      alert('Vui lòng chọn bệnh nhân');
+      return;
+    }
+    if (!formData.id_nguoi_than || !selectedNguoiThan) {
+      alert('Vui lòng chọn người thân');
+      return;
+    }
+    
     try {
       const submitData = {
         ...formData,
@@ -126,16 +190,69 @@ export default function LichThamBenhPage() {
   const handleEdit = async (ltb) => {
     setEditing(ltb);
     
+    // Đảm bảo danh sách bệnh nhân đã được load
+    if (benhNhans.length === 0) {
+      await loadBenhNhans();
+    }
+    
     // Load người thân của bệnh nhân này trước
     if (ltb.id_benh_nhan) {
-      await loadNguoiThans(ltb.id_benh_nhan);
+      // Load người thân và lấy kết quả trực tiếp (không phụ thuộc vào state)
+      const nguoiThansData = await loadNguoiThans(ltb.id_benh_nhan);
+      
+      // Tìm và set bệnh nhân đã chọn từ danh sách đã load
+      let bn = benhNhans.find(b => b.id === ltb.id_benh_nhan);
+      if (!bn) {
+        // Nếu không tìm thấy, load lại danh sách và tìm lại
+        await loadBenhNhans();
+        bn = benhNhans.find(b => b.id === ltb.id_benh_nhan);
+      }
+      if (bn) {
+        setSelectedBenhNhan(bn);
+        setBenhNhanSearch(bn.ho_ten || '');
+      } else {
+        // Nếu vẫn không tìm thấy, load từ API
+        try {
+          const response = await benhNhanAPI.getById(ltb.id_benh_nhan);
+          if (response.data) {
+            setSelectedBenhNhan(response.data);
+            setBenhNhanSearch(response.data.ho_ten || '');
+          }
+        } catch (error) {
+          console.error('Error loading benh nhan:', error);
+        }
+      }
+      
+      // Tìm và set người thân đã chọn (sử dụng dữ liệu vừa load, không phụ thuộc vào state)
+      if (ltb.id_nguoi_than) {
+        const nt = nguoiThansData.find(n => n.id === ltb.id_nguoi_than);
+        if (nt) {
+          setSelectedNguoiThan(nt);
+          setNguoiThanSearch(`${nt.ho_ten} (${nt.moi_quan_he || '-'})`);
+        } else {
+          // Nếu không tìm thấy trong danh sách, thử load từ API
+          try {
+            const response = await nguoiThanAPI.getById(ltb.id_nguoi_than);
+            if (response.data) {
+              setSelectedNguoiThan(response.data);
+              setNguoiThanSearch(`${response.data.ho_ten} (${response.data.moi_quan_he || '-'})`);
+            }
+          } catch (error) {
+            console.error('Error loading nguoi than:', error);
+          }
+        }
+      }
     }
+    
+    // Format ngày sang YYYY-MM-DD cho input type="date"
+    const ngayFormatted = formatDateForInput(ltb.ngay);
     
     setFormData({
       id_benh_nhan: ltb.id_benh_nhan ? String(ltb.id_benh_nhan) : '',
       id_nguoi_than: ltb.id_nguoi_than ? String(ltb.id_nguoi_than) : '',
-      ngay: ltb.ngay || '',
+      ngay: ngayFormatted,
       khung_gio: ltb.khung_gio || '8_10',
+      loai: ltb.loai || 'gap_mat',
       so_nguoi_di_cung: ltb.so_nguoi_di_cung ? String(ltb.so_nguoi_di_cung) : '',
       ghi_chu: ltb.ghi_chu || '',
       trang_thai: ltb.trang_thai || 'cho_duyet',
@@ -160,12 +277,33 @@ export default function LichThamBenhPage() {
       id_nguoi_than: '',
       ngay: '',
       khung_gio: '8_10',
+      loai: 'gap_mat',
       so_nguoi_di_cung: '',
       ghi_chu: '',
       trang_thai: 'cho_duyet',
     });
     setNguoiThans([]);
+    setBenhNhanSearch('');
+    setNguoiThanSearch('');
+    setSelectedBenhNhan(null);
+    setSelectedNguoiThan(null);
+    setShowBenhNhanSuggestions(false);
+    setShowNguoiThanSuggestions(false);
+    setIsSelectingBenhNhan(false);
+    setIsSelectingNguoiThan(false);
   };
+
+  // Filter bệnh nhân theo search
+  const filteredBenhNhans = benhNhans.filter(bn => 
+    bn.ho_ten?.toLowerCase().includes(benhNhanSearch.toLowerCase()) ||
+    bn.cccd?.includes(benhNhanSearch)
+  ).slice(0, 10); // Giới hạn 10 kết quả
+
+  // Filter người thân theo search
+  const filteredNguoiThans = nguoiThans.filter(nt => 
+    nt.ho_ten?.toLowerCase().includes(nguoiThanSearch.toLowerCase()) ||
+    nt.moi_quan_he?.toLowerCase().includes(nguoiThanSearch.toLowerCase())
+  ).slice(0, 10); // Giới hạn 10 kết quả
 
   return (
     <div className="space-y-6 font-raleway p-6 lg:p-8">
@@ -344,6 +482,7 @@ export default function LichThamBenhPage() {
                   <th className="px-6 py-4 text-left text-xs font-medium text-gray-600 uppercase tracking-wider">Người thân</th>
                   <th className="px-6 py-4 text-left text-xs font-medium text-gray-600 uppercase tracking-wider">Ngày thăm</th>
                   <th className="px-6 py-4 text-left text-xs font-medium text-gray-600 uppercase tracking-wider">Khung giờ</th>
+                  <th className="px-6 py-4 text-left text-xs font-medium text-gray-600 uppercase tracking-wider">Loại</th>
                   <th className="px-6 py-4 text-left text-xs font-medium text-gray-600 uppercase tracking-wider">Số người đi cùng</th>
                   <th className="px-6 py-4 text-left text-xs font-medium text-gray-600 uppercase tracking-wider">Trạng thái</th>
                   <th className="px-6 py-4 text-left text-xs font-medium text-gray-600 uppercase tracking-wider">Thao tác</th>
@@ -369,6 +508,17 @@ export default function LichThamBenhPage() {
                         {ltb.khung_gio === '8_10' ? '8:00 - 10:00' :
                          ltb.khung_gio === '14_16' ? '14:00 - 16:00' :
                          ltb.khung_gio === '18_20' ? '18:00 - 20:00' : ltb.khung_gio}
+                      </span>
+                    </td>
+                    <td className="px-6 py-5 whitespace-nowrap">
+                      <span className={`px-3 py-1 text-xs font-semibold rounded-full ${
+                        ltb.loai === 'gap_mat' 
+                          ? 'bg-blue-100 text-blue-800' 
+                          : 'bg-purple-100 text-purple-800'
+                      }`}>
+                        {ltb.loai === 'gap_mat' ? 'Gặp mặt' : 
+                         ltb.loai === 'goi_dien' ? 'Gọi điện' : 
+                         ltb.loai || 'Gặp mặt'}
                       </span>
                     </td>
                     <td className="px-6 py-5 whitespace-nowrap text-sm text-gray-900">
@@ -436,44 +586,201 @@ export default function LichThamBenhPage() {
             </div>
             <form onSubmit={handleSubmit} className="space-y-6">
               <div className="grid grid-cols-2 gap-4">
-                <div>
+                <div className="relative">
                   <label className="block text-sm font-semibold text-gray-700 mb-2">
                     Bệnh nhân *
                   </label>
-                  <select
-                    required
-                    value={formData.id_benh_nhan}
-                    onChange={(e) => {
-                      setFormData({ 
-                        ...formData, 
-                        id_benh_nhan: e.target.value,
-                        id_nguoi_than: ''
-                      });
-                    }}
-                    className="w-full px-4 py-2.5 border border-gray-200 rounded-lg bg-white focus:outline-0 focus:ring-2 focus:ring-[#4A90E2]/50 text-gray-800"
-                  >
-                    <option value="">Chọn bệnh nhân</option>
-                    {benhNhans.map((bn) => (
-                      <option key={bn.id} value={bn.id}>{bn.ho_ten}</option>
-                    ))}
-                  </select>
+                  <div className="relative">
+                    <input
+                      type="text"
+                      required
+                      value={benhNhanSearch}
+                      onChange={(e) => {
+                        setBenhNhanSearch(e.target.value);
+                        setShowBenhNhanSuggestions(true);
+                        if (!e.target.value) {
+                          setSelectedBenhNhan(null);
+                          setFormData({ 
+                            ...formData, 
+                            id_benh_nhan: '',
+                            id_nguoi_than: ''
+                          });
+                          setNguoiThans([]);
+                          setNguoiThanSearch('');
+                          setSelectedNguoiThan(null);
+                        } else {
+                          // Nếu người dùng xóa text, xóa selection
+                          if (!filteredBenhNhans.some(bn => bn.ho_ten === e.target.value)) {
+                            setSelectedBenhNhan(null);
+                            setFormData({ 
+                              ...formData, 
+                              id_benh_nhan: ''
+                            });
+                          }
+                        }
+                      }}
+                      onFocus={() => setShowBenhNhanSuggestions(true)}
+                      onBlur={() => {
+                        // Delay để cho phép click vào suggestion
+                        setTimeout(() => {
+                          if (!isSelectingBenhNhan) {
+                            setShowBenhNhanSuggestions(false);
+                            // Nếu không có selection hợp lệ, reset search
+                            if (!selectedBenhNhan && benhNhanSearch) {
+                              setBenhNhanSearch('');
+                            }
+                          }
+                          setIsSelectingBenhNhan(false);
+                        }, 200);
+                      }}
+                      placeholder="Nhập tên hoặc CCCD bệnh nhân..."
+                      className="w-full px-4 py-2.5 border border-gray-200 rounded-lg bg-white focus:outline-0 focus:ring-2 focus:ring-[#4A90E2]/50 text-gray-800"
+                    />
+                    {showBenhNhanSuggestions && benhNhanSearch && filteredBenhNhans.length > 0 && (
+                      <div className="absolute z-50 w-full mt-1 bg-white border border-gray-200 rounded-lg shadow-lg max-h-60 overflow-y-auto">
+                        {filteredBenhNhans.map((bn) => (
+                          <div
+                            key={bn.id}
+                            onMouseDown={(e) => {
+                              e.preventDefault(); // Ngăn onBlur trigger trước
+                              setIsSelectingBenhNhan(true);
+                            }}
+                            onClick={() => {
+                              setSelectedBenhNhan(bn);
+                              setBenhNhanSearch(bn.ho_ten || '');
+                              setFormData({ 
+                                ...formData, 
+                                id_benh_nhan: String(bn.id),
+                                id_nguoi_than: ''
+                              });
+                              setShowBenhNhanSuggestions(false);
+                              loadNguoiThans(bn.id);
+                              setNguoiThanSearch('');
+                              setSelectedNguoiThan(null);
+                              setIsSelectingBenhNhan(false);
+                            }}
+                            className="px-4 py-2 hover:bg-gray-100 cursor-pointer transition-colors"
+                          >
+                            <div className="font-semibold text-gray-900">{bn.ho_ten}</div>
+                            {bn.cccd && (
+                              <div className="text-xs text-gray-500">CCCD: {bn.cccd}</div>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                    {showBenhNhanSuggestions && benhNhanSearch && filteredBenhNhans.length === 0 && (
+                      <div className="absolute z-50 w-full mt-1 bg-white border border-gray-200 rounded-lg shadow-lg">
+                        <div className="px-4 py-2 text-gray-500 text-sm">Không tìm thấy bệnh nhân</div>
+                      </div>
+                    )}
+                  </div>
+                  {selectedBenhNhan && (
+                    <input type="hidden" value={formData.id_benh_nhan} required />
+                  )}
                 </div>
-                <div>
+                <div className="relative">
                   <label className="block text-sm font-semibold text-gray-700 mb-2">
                     Người thân *
                   </label>
-                  <select
-                    required
-                    value={formData.id_nguoi_than}
-                    onChange={(e) => setFormData({ ...formData, id_nguoi_than: e.target.value })}
-                    className="w-full px-4 py-2.5 border border-gray-200 rounded-lg bg-white focus:outline-0 focus:ring-2 focus:ring-[#4A90E2]/50 text-gray-800 disabled:bg-gray-50 disabled:text-gray-500"
-                    disabled={!formData.id_benh_nhan}
-                  >
-                    <option value="">Chọn người thân</option>
-                    {nguoiThans.map((nt) => (
-                      <option key={nt.id} value={nt.id}>{nt.ho_ten} ({nt.moi_quan_he || '-'})</option>
-                    ))}
-                  </select>
+                  <div className="relative">
+                    <input
+                      type="text"
+                      required
+                      value={nguoiThanSearch}
+                      onChange={(e) => {
+                        setNguoiThanSearch(e.target.value);
+                        setShowNguoiThanSuggestions(true);
+                        if (!e.target.value) {
+                          setSelectedNguoiThan(null);
+                          setFormData({ ...formData, id_nguoi_than: '' });
+                        } else {
+                          // Nếu người dùng xóa text, xóa selection
+                          if (!filteredNguoiThans.some(nt => `${nt.ho_ten} (${nt.moi_quan_he || '-'})` === e.target.value)) {
+                            setSelectedNguoiThan(null);
+                            setFormData({ ...formData, id_nguoi_than: '' });
+                          }
+                        }
+                      }}
+                      onFocus={() => {
+                        if (formData.id_benh_nhan) {
+                          setShowNguoiThanSuggestions(true);
+                        }
+                      }}
+                      onBlur={() => {
+                        // Delay để cho phép click vào suggestion
+                        setTimeout(() => {
+                          if (!isSelectingNguoiThan) {
+                            setShowNguoiThanSuggestions(false);
+                            // Nếu không có selection hợp lệ, reset search
+                            if (!selectedNguoiThan && nguoiThanSearch) {
+                              setNguoiThanSearch('');
+                            }
+                          }
+                          setIsSelectingNguoiThan(false);
+                        }, 200);
+                      }}
+                      placeholder={formData.id_benh_nhan ? "Nhập tên người thân..." : "Vui lòng chọn bệnh nhân trước"}
+                      disabled={!formData.id_benh_nhan}
+                      className="w-full px-4 py-2.5 border border-gray-200 rounded-lg bg-white focus:outline-0 focus:ring-2 focus:ring-[#4A90E2]/50 text-gray-800 disabled:bg-gray-50 disabled:text-gray-500"
+                    />
+                    {showNguoiThanSuggestions && formData.id_benh_nhan && nguoiThanSearch && filteredNguoiThans.length > 0 && (
+                      <div className="absolute z-50 w-full mt-1 bg-white border border-gray-200 rounded-lg shadow-lg max-h-60 overflow-y-auto">
+                        {filteredNguoiThans.map((nt) => (
+                          <div
+                            key={nt.id}
+                            onMouseDown={(e) => {
+                              e.preventDefault(); // Ngăn onBlur trigger trước
+                              setIsSelectingNguoiThan(true);
+                            }}
+                            onClick={() => {
+                              setSelectedNguoiThan(nt);
+                              setNguoiThanSearch(`${nt.ho_ten} (${nt.moi_quan_he || '-'})`);
+                              setFormData({ ...formData, id_nguoi_than: String(nt.id) });
+                              setShowNguoiThanSuggestions(false);
+                              setIsSelectingNguoiThan(false);
+                            }}
+                            className="px-4 py-2 hover:bg-gray-100 cursor-pointer transition-colors"
+                          >
+                            <div className="font-semibold text-gray-900">{nt.ho_ten}</div>
+                            <div className="text-xs text-gray-500">Mối quan hệ: {nt.moi_quan_he || '-'}</div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                    {showNguoiThanSuggestions && formData.id_benh_nhan && nguoiThanSearch && filteredNguoiThans.length === 0 && (
+                      <div className="absolute z-50 w-full mt-1 bg-white border border-gray-200 rounded-lg shadow-lg">
+                        <div className="px-4 py-2 text-gray-500 text-sm">Không tìm thấy người thân</div>
+                      </div>
+                    )}
+                    {showNguoiThanSuggestions && formData.id_benh_nhan && !nguoiThanSearch && nguoiThans.length > 0 && (
+                      <div className="absolute z-50 w-full mt-1 bg-white border border-gray-200 rounded-lg shadow-lg max-h-60 overflow-y-auto">
+                        {nguoiThans.map((nt) => (
+                          <div
+                            key={nt.id}
+                            onMouseDown={(e) => {
+                              e.preventDefault(); // Ngăn onBlur trigger trước
+                              setIsSelectingNguoiThan(true);
+                            }}
+                            onClick={() => {
+                              setSelectedNguoiThan(nt);
+                              setNguoiThanSearch(`${nt.ho_ten} (${nt.moi_quan_he || '-'})`);
+                              setFormData({ ...formData, id_nguoi_than: String(nt.id) });
+                              setShowNguoiThanSuggestions(false);
+                              setIsSelectingNguoiThan(false);
+                            }}
+                            className="px-4 py-2 hover:bg-gray-100 cursor-pointer transition-colors"
+                          >
+                            <div className="font-semibold text-gray-900">{nt.ho_ten}</div>
+                            <div className="text-xs text-gray-500">Mối quan hệ: {nt.moi_quan_he || '-'}</div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                  {selectedNguoiThan && (
+                    <input type="hidden" value={formData.id_nguoi_than} required />
+                  )}
                   {!formData.id_benh_nhan && (
                     <p className="text-xs text-gray-500 mt-1 flex items-center gap-1">
                       <span className="material-symbols-outlined text-sm" style={{ fontVariationSettings: "'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24" }}>info</span>
@@ -506,6 +813,20 @@ export default function LichThamBenhPage() {
                     <option value="8_10">8:00 - 10:00</option>
                     <option value="14_16">14:00 - 16:00</option>
                     <option value="18_20">18:00 - 20:00</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-sm font-semibold text-gray-700 mb-2">
+                    Loại thăm khám *
+                  </label>
+                  <select
+                    required
+                    value={formData.loai}
+                    onChange={(e) => setFormData({ ...formData, loai: e.target.value })}
+                    className="w-full px-4 py-2.5 border border-gray-200 rounded-lg bg-white focus:outline-0 focus:ring-2 focus:ring-[#4A90E2]/50 text-gray-800"
+                  >
+                    <option value="gap_mat">Gặp mặt</option>
+                    <option value="goi_dien">Gọi điện</option>
                   </select>
                 </div>
                 <div>

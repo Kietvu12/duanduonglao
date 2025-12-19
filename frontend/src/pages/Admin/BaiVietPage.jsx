@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { baiVietAPI, uploadAPI } from '../../services/api';
 import RichTextEditor from '../../components/RichTextEditor';
+import { normalizeImageUrl } from '../../utils/imageUtils';
 
 export default function BaiVietPage() {
   const [baiViets, setBaiViets] = useState([]);
@@ -16,6 +17,7 @@ export default function BaiVietPage() {
     anh_dai_dien: '',
     meta_title: '',
     meta_description: '',
+    mo_ta_ngan: '',
     category: '',
     tags: '',
     trang_thai: 'nhap',
@@ -117,6 +119,7 @@ export default function BaiVietPage() {
         anh_dai_dien: articleData.anh_dai_dien || '',
         meta_title: articleData.meta_title || '',
         meta_description: articleData.meta_description || '',
+        mo_ta_ngan: articleData.mo_ta_ngan || '',
         category: articleData.category || '',
         tags: articleData.tags || '',
         trang_thai: articleData.trang_thai || 'nhap',
@@ -169,6 +172,7 @@ export default function BaiVietPage() {
       anh_dai_dien: '',
       meta_title: '',
       meta_description: '',
+      mo_ta_ngan: '',
       category: '',
       tags: '',
       trang_thai: 'nhap',
@@ -410,18 +414,20 @@ export default function BaiVietPage() {
                       {bv.tieu_de}
                     </h3>
                     
+                    {/* Date */}
+                    {bv.ngay_dang && (
+                      <div className="flex items-center gap-1 mb-2">
+                        <span className="material-symbols-outlined text-base" style={{ fontVariationSettings: "'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24" }}>calendar_today</span>
+                        <span className="text-xs text-gray-500">{new Date(bv.ngay_dang).toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' })}</span>
+                      </div>
+                    )}
+                    
                     {/* Meta Info */}
                     <div className="flex items-center gap-4 text-sm text-gray-500 mb-4">
                       <div className="flex items-center gap-1">
                         <span className="material-symbols-outlined text-base" style={{ fontVariationSettings: "'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24" }}>visibility</span>
                         <span>{bv.luot_xem || 0}</span>
                       </div>
-                      {bv.ngay_dang && (
-                        <div className="flex items-center gap-1">
-                          <span className="material-symbols-outlined text-base" style={{ fontVariationSettings: "'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24" }}>calendar_today</span>
-                          <span>{new Date(bv.ngay_dang).toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' })}</span>
-                        </div>
-                      )}
                     </div>
 
                     {/* Actions */}
@@ -537,11 +543,15 @@ export default function BaiVietPage() {
                       <label className="flex flex-col w-full">
                         <p className="text-base font-medium leading-normal pb-2">Mô tả ngắn</p>
                         <textarea
-                          value={formData.meta_description || ''}
-                          onChange={(e) => setFormData({ ...formData, meta_description: e.target.value })}
+                          value={formData.mo_ta_ngan || ''}
+                          onChange={(e) => setFormData({ ...formData, mo_ta_ngan: e.target.value })}
                           className="form-input flex w-full min-w-0 flex-1 resize-y overflow-hidden rounded-lg text-gray-800 focus:outline-0 focus:ring-2 focus:ring-[#4A90E2]/50 border border-gray-200 bg-gray-50 min-h-36 placeholder:text-gray-400 p-4 text-base font-normal leading-normal"
-                          placeholder="Viết mô tả ngắn về bài viết..."
+                          placeholder="Viết mô tả ngắn về bài viết (sẽ hiển thị trong danh sách bài viết)..."
+                          maxLength={500}
                         />
+                        <p className="text-xs text-gray-500 mt-1">
+                          {formData.mo_ta_ngan?.length || 0}/500 ký tự
+                        </p>
                   </label>
                 </div>
 
@@ -569,11 +579,15 @@ export default function BaiVietPage() {
                         {formData.anh_dai_dien ? (
                           <div className="relative">
                             <img
-                              src={formData.anh_dai_dien}
+                              src={normalizeImageUrl(formData.anh_dai_dien) || formData.anh_dai_dien}
                               alt="Ảnh đại diện"
                               className="w-full h-auto rounded-lg border border-gray-200"
                               onError={(e) => {
+                                console.error('Error loading thumbnail image:', formData.anh_dai_dien);
                                 e.target.style.display = 'none';
+                              }}
+                              onLoad={() => {
+                                console.log('Thumbnail image loaded successfully:', formData.anh_dai_dien);
                               }}
                             />
                             <button

@@ -108,7 +108,7 @@ export const createBenhNhanDichVu = async (req, res, next) => {
 
     // Kiểm tra bệnh nhân và dịch vụ có tồn tại không
     const [benhNhan] = await pool.execute(
-      'SELECT id FROM benh_nhan WHERE id = ? AND da_xoa = 0',
+      'SELECT id, tinh_trang_hien_tai FROM benh_nhan WHERE id = ? AND da_xoa = 0',
       [id_benh_nhan]
     );
 
@@ -116,6 +116,14 @@ export const createBenhNhanDichVu = async (req, res, next) => {
       return res.status(400).json({
         success: false,
         message: 'Bệnh nhân không tồn tại'
+      });
+    }
+
+    // Kiểm tra trạng thái bệnh nhân
+    if (benhNhan[0].tinh_trang_hien_tai === 'Đã xuất viện') {
+      return res.status(400).json({
+        success: false,
+        message: 'Bệnh nhân đã xuất viện, không thể thêm dịch vụ'
       });
     }
 

@@ -1,4 +1,5 @@
 import pool from '../config/database.js';
+import { buildLimitOffsetClause, sanitizeLimit } from '../utils/queryHelpers.js';
 
 // Helper function to extract image URLs from HTML content
 function extractImagesFromHTML(htmlContent) {
@@ -20,8 +21,14 @@ function extractImagesFromHTML(htmlContent) {
 
 export const getAllBaiViet = async (req, res, next) => {
   try {
-    const { page = 1, limit = 10, search, category, trang_thai } = req.query;
-    const offset = (page - 1) * limit;
+    const { page = 1, limit = 9, search, category, trang_thai, start_date, end_date } = req.query;
+    
+    // Nếu limit = -1 hoặc 'all', lấy tất cả
+    const shouldGetAll = limit === '-1' || limit === 'all' || limit === -1;
+    
+    const safePage = Math.max(1, Math.floor(Number(page) || 1));
+    const limitValue = shouldGetAll ? null : sanitizeLimit(limit, 9);
+    const offset = shouldGetAll ? 0 : (safePage - 1) * limitValue;
 
     let query = `
       SELECT bv.*, tk.ho_ten as ten_tac_gia
@@ -47,14 +54,38 @@ export const getAllBaiViet = async (req, res, next) => {
       params.push(trang_thai);
     }
 
-    query += ' ORDER BY bv.ngay_dang DESC, bv.ngay_tao DESC LIMIT ? OFFSET ?';
-    params.push(parseInt(limit), offset);
+    if (start_date) {
+      query += ' AND DATE(bv.ngay_dang) >= ?';
+      params.push(start_date);
+    }
+
+    if (end_date) {
+      query += ' AND DATE(bv.ngay_dang) <= ?';
+      params.push(end_date);
+    }
+
+    // Get total count
+    const countQuery = query.replace('SELECT bv.*, tk.ho_ten as ten_tac_gia', 'SELECT COUNT(*) as total');
+    const [countResult] = await pool.execute(countQuery, params);
+    const total = countResult[0].total;
+
+    query += ' ORDER BY bv.ngay_dang DESC, bv.ngay_tao DESC';
+    
+    if (!shouldGetAll) {
+      query += buildLimitOffsetClause(limitValue, offset);
+    }
 
     const [baiViets] = await pool.execute(query, params);
 
     res.json({
       success: true,
-      data: baiViets
+      data: baiViets,
+      pagination: {
+        page: safePage,
+        limit: limitValue || total,
+        total,
+        totalPages: limitValue ? Math.ceil(total / limitValue) : 1
+      }
     });
   } catch (error) {
     next(error);
@@ -116,7 +147,7 @@ export const createBaiViet = async (req, res, next) => {
   try {
     const {
       tieu_de, slug, noi_dung, anh_dai_dien, meta_title, meta_description,
-      category, tags, trang_thai, ngay_dang
+      mo_ta_ngan, category, tags, trang_thai, ngay_dang
     } = req.body;
 
     console.log('Received data:', { tieu_de, anh_dai_dien, meta_title, meta_description });
@@ -154,6 +185,7 @@ export const createBaiViet = async (req, res, next) => {
     const finalAnhDaiDien = (anh_dai_dien && anh_dai_dien.trim()) ? anh_dai_dien.trim() : null;
     const finalMetaTitle = (meta_title && meta_title.trim()) ? meta_title.trim() : null;
     const finalMetaDescription = (meta_description && meta_description.trim()) ? meta_description.trim() : null;
+    const finalMoTaNgan = (mo_ta_ngan && mo_ta_ngan.trim()) ? mo_ta_ngan.trim() : null;
     const finalCategory = (category && category.trim()) ? category.trim() : null;
     const finalTags = (tags && tags.trim()) ? tags.trim() : null;
 
@@ -166,8 +198,8 @@ export const createBaiViet = async (req, res, next) => {
     const [result] = await pool.execute(
       `INSERT INTO bai_viet 
        (tieu_de, slug, noi_dung, anh_dai_dien, meta_title, meta_description, 
-        category, tags, trang_thai, ngay_dang, id_tac_gia)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        mo_ta_ngan, category, tags, trang_thai, ngay_dang, id_tac_gia)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         tieu_de || null,
         finalSlug || null,
@@ -175,6 +207,7 @@ export const createBaiViet = async (req, res, next) => {
         finalAnhDaiDien,
         finalMetaTitle,
         finalMetaDescription,
+        finalMoTaNgan,
         finalCategory,
         finalTags,
         trang_thai || 'nhap',
@@ -285,7 +318,7 @@ export const updateBaiViet = async (req, res, next) => {
 
     const allowedFields = [
       'tieu_de', 'slug', 'noi_dung', 'anh_dai_dien', 'meta_title', 'meta_description',
-      'category', 'tags', 'trang_thai', 'ngay_dang'
+      'mo_ta_ngan', 'category', 'tags', 'trang_thai', 'ngay_dang'
     ];
 
     const updateFields = [];

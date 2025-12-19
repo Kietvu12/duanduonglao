@@ -7,17 +7,18 @@ const menuItems = [
   { path: '/admin/lich-kham', icon: 'calendar_month', label: 'Lịch thăm' },
   { path: '/admin/lich-hen-tu-van', icon: 'phone', label: 'Lịch hẹn tư vấn' },
   { path: '/admin/quan-ly-phong', icon: 'home', label: 'Quản lý Phòng' },
-  { path: '/admin/dich-vu', icon: 'local_hospital', label: 'Dịch vụ' },
+  { path: '/admin/dich-vu', icon: 'local_hospital', label: 'Quản lý Dịch vụ' },
   { path: '/admin/su-kien', icon: 'celebration', label: 'Sự kiện' },
   { path: '/admin/bai-viet', icon: 'article', label: 'Bài viết' },
   { path: '/admin/tuyen-dung', icon: 'work', label: 'Tuyển dụng' },
   { path: '/admin/thuoc', icon: 'medication', label: 'Thuốc' },
-  { path: '/admin/dinh-duong', icon: 'restaurant', label: 'Dinh dưỡng' },
   { path: '/admin/cong-viec', icon: 'task', label: 'Công việc' },
+  { path: '/admin/media-ca-nhan', icon: 'chat', label: 'Media cá nhân' },
 ];
 
 const bottomMenuItems = [
-  { path: '/admin/settings', icon: 'settings', label: 'Cài đặt' },
+  { path: '/admin/tai-khoan', icon: 'person', label: 'Tài khoản' },
+  { path: '/admin/cau-hinh', icon: 'tune', label: 'Cấu hình' },
 ];
 
 export default function Sidebar({ isOpen, onClose }) {

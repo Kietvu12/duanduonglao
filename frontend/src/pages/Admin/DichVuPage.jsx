@@ -1,12 +1,14 @@
 import { useEffect, useState } from 'react';
-import { dichVuAPI } from '../../services/api';
+import { dichVuAPI, loaiDichVuAPI } from '../../services/api';
 
 export default function DichVuPage() {
   const [dichVus, setDichVus] = useState([]);
+  const [loaiDichVus, setLoaiDichVus] = useState([]);
   const [loading, setLoading] = useState(true);
   const [showModal, setShowModal] = useState(false);
   const [editing, setEditing] = useState(null);
   const [formData, setFormData] = useState({
+    id_loai_dich_vu: '',
     ten_dich_vu: '',
     mo_ta_ngan: '',
     mo_ta_day_du: '',
@@ -17,12 +19,23 @@ export default function DichVuPage() {
 
   useEffect(() => {
     loadDichVus();
+    loadLoaiDichVus();
   }, []);
+
+  const loadLoaiDichVus = async () => {
+    try {
+      const response = await loaiDichVuAPI.getAll();
+      setLoaiDichVus(response.data || []);
+    } catch (error) {
+      console.error('Error loading loai dich vus:', error);
+    }
+  };
 
   const loadDichVus = async () => {
     try {
       setLoading(true);
-      const response = await dichVuAPI.getAll();
+      // Truyền limit=-1 để lấy tất cả dịch vụ (không phân trang)
+      const response = await dichVuAPI.getAll({ limit: -1 });
       setDichVus(response.data || []);
     } catch (error) {
       console.error('Error loading dich vus:', error);
@@ -54,6 +67,7 @@ export default function DichVuPage() {
   const handleEdit = (dv) => {
     setEditing(dv);
     setFormData({
+      id_loai_dich_vu: dv.id_loai_dich_vu || '',
       ten_dich_vu: dv.ten_dich_vu || '',
       mo_ta_ngan: dv.mo_ta_ngan || '',
       mo_ta_day_du: dv.mo_ta_day_du || '',
@@ -77,6 +91,7 @@ export default function DichVuPage() {
 
   const resetForm = () => {
     setFormData({
+      id_loai_dich_vu: '',
       ten_dich_vu: '',
       mo_ta_ngan: '',
       mo_ta_day_du: '',
@@ -124,6 +139,11 @@ export default function DichVuPage() {
             <div key={dv.id} className="bg-white rounded-xl border border-gray-200 shadow-sm p-6 hover:shadow-md transition-shadow">
               <div className="flex items-start justify-between mb-4">
                 <div className="flex-1">
+                  {dv.ten_loai_dich_vu && (
+                    <span className="inline-block px-2 py-1 text-xs font-semibold rounded-full bg-purple-100 text-purple-800 mb-2">
+                      {dv.ten_loai_dich_vu}
+                    </span>
+                  )}
                   <h3 className="text-xl font-bold text-gray-900 mb-2">{dv.ten_dich_vu}</h3>
                   {dv.mo_ta_ngan && (
                     <p className="text-gray-600 text-sm line-clamp-2">{dv.mo_ta_ngan}</p>
@@ -194,6 +214,21 @@ export default function DichVuPage() {
               </button>
             </div>
             <form onSubmit={handleSubmit} className="space-y-6">
+              <div>
+                <label className="block text-sm font-semibold text-gray-700 mb-2">
+                  Loại dịch vụ
+                </label>
+                <select
+                  value={formData.id_loai_dich_vu}
+                  onChange={(e) => setFormData({ ...formData, id_loai_dich_vu: e.target.value })}
+                  className="w-full px-4 py-2.5 border border-gray-200 rounded-lg bg-white focus:outline-0 focus:ring-2 focus:ring-[#4A90E2]/50 text-gray-800"
+                >
+                  <option value="">Chọn loại dịch vụ</option>
+                  {loaiDichVus.map((loai) => (
+                    <option key={loai.id} value={loai.id}>{loai.ten}</option>
+                  ))}
+                </select>
+              </div>
               <div>
                 <label className="block text-sm font-semibold text-gray-700 mb-2">
                   Tên dịch vụ *

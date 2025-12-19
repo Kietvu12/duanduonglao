@@ -1,15 +1,29 @@
 import pool from '../config/database.js';
+import { buildLimitOffsetClause, sanitizeLimit } from '../utils/queryHelpers.js';
 
 export const getAllDichVu = async (req, res, next) => {
   try {
-    const { page = 1, limit = 10, search } = req.query;
-    const offset = (page - 1) * limit;
+    const { page = 1, limit = 1000, search } = req.query; // Đổi mặc định từ 10 thành 1000
+    
+    // Debug log
+    console.log('[getAllDichVu] Received params:', { page, limit, search });
+    console.log('[getAllDichVu] limit type:', typeof limit, 'value:', limit);
+    
+    // Nếu limit = -1 hoặc 'all', lấy tất cả
+    const shouldGetAll = limit === '-1' || limit === 'all' || limit === -1;
+    console.log('[getAllDichVu] shouldGetAll:', shouldGetAll);
+    
+    const safePage = Math.max(1, Math.floor(Number(page) || 1));
+    const limitValue = shouldGetAll ? null : sanitizeLimit(limit, 10);
+    const offset = shouldGetAll ? 0 : (safePage - 1) * limitValue;
 
     let query = `
       SELECT dv.*, 
-             bgd.gia_thang, bgd.gia_quy, bgd.gia_nam
+             bgd.gia_thang, bgd.gia_quy, bgd.gia_nam,
+             ldv.ten as ten_loai_dich_vu
       FROM dich_vu dv
       LEFT JOIN bang_gia_dich_vu bgd ON dv.id = bgd.id_dich_vu
+      LEFT JOIN loai_dich_vu ldv ON dv.id_loai_dich_vu = ldv.id
       WHERE dv.da_xoa = 0
     `;
     const params = [];
@@ -19,8 +33,12 @@ export const getAllDichVu = async (req, res, next) => {
       params.push(`%${search}%`);
     }
 
-    query += ' ORDER BY dv.ngay_tao DESC LIMIT ? OFFSET ?';
-    params.push(parseInt(limit), offset);
+    query += ' ORDER BY dv.ngay_tao DESC';
+    
+    // Chỉ thêm LIMIT nếu không phải lấy tất cả
+    if (!shouldGetAll) {
+      query += buildLimitOffsetClause(limitValue, offset);
+    }
 
     const [dichVus] = await pool.execute(query, params);
 
@@ -38,9 +56,11 @@ export const getDichVuById = async (req, res, next) => {
     const { id } = req.params;
 
     const [dichVus] = await pool.execute(
-      `SELECT dv.*, bgd.gia_thang, bgd.gia_quy, bgd.gia_nam
+      `SELECT dv.*, bgd.gia_thang, bgd.gia_quy, bgd.gia_nam,
+              ldv.ten as ten_loai_dich_vu
        FROM dich_vu dv
        LEFT JOIN bang_gia_dich_vu bgd ON dv.id = bgd.id_dich_vu
+       LEFT JOIN loai_dich_vu ldv ON dv.id_loai_dich_vu = ldv.id
        WHERE dv.id = ? AND dv.da_xoa = 0`,
       [id]
     );
@@ -63,7 +83,7 @@ export const getDichVuById = async (req, res, next) => {
 
 export const createDichVu = async (req, res, next) => {
   try {
-    const { ten_dich_vu, mo_ta_ngan, mo_ta_day_du, anh_dai_dien, gia_thang, gia_quy, gia_nam } = req.body;
+    const { id_loai_dich_vu, ten_dich_vu, mo_ta_ngan, mo_ta_day_du, anh_dai_dien, gia_thang, gia_quy, gia_nam } = req.body;
 
     if (!ten_dich_vu) {
       return res.status(400).json({
@@ -81,9 +101,10 @@ export const createDichVu = async (req, res, next) => {
     };
 
     const [result] = await pool.execute(
-      `INSERT INTO dich_vu (ten_dich_vu, mo_ta_ngan, mo_ta_day_du, anh_dai_dien)
-       VALUES (?, ?, ?, ?)`,
+      `INSERT INTO dich_vu (id_loai_dich_vu, ten_dich_vu, mo_ta_ngan, mo_ta_day_du, anh_dai_dien)
+       VALUES (?, ?, ?, ?, ?)`,
       [
+        sanitizeValue(id_loai_dich_vu),
         ten_dich_vu,
         sanitizeValue(mo_ta_ngan),
         sanitizeValue(mo_ta_day_du),
@@ -118,7 +139,7 @@ export const createDichVu = async (req, res, next) => {
 export const updateDichVu = async (req, res, next) => {
   try {
     const { id } = req.params;
-    const { ten_dich_vu, mo_ta_ngan, mo_ta_day_du, anh_dai_dien, gia_thang, gia_quy, gia_nam } = req.body;
+    const { id_loai_dich_vu, ten_dich_vu, mo_ta_ngan, mo_ta_day_du, anh_dai_dien, gia_thang, gia_quy, gia_nam } = req.body;
 
     // Helper to sanitize values
     const sanitizeValue = (value) => {
@@ -131,6 +152,10 @@ export const updateDichVu = async (req, res, next) => {
     const updateFields = [];
     const updateValues = [];
 
+    if (id_loai_dich_vu !== undefined) {
+      updateFields.push('id_loai_dich_vu = ?');
+      updateValues.push(sanitizeValue(id_loai_dich_vu));
+    }
     if (ten_dich_vu !== undefined) {
       updateFields.push('ten_dich_vu = ?');
       updateValues.push(ten_dich_vu);

@@ -1,15 +1,82 @@
-import { useState } from 'react';
-import detailServiceImage from '../assets/DetailService.png';
+import { useState, useEffect } from 'react';
+import { baiVietDichVuAPI } from '../services/api';
+import { normalizeImageUrl } from '../utils/imageUtils';
+import BookingModal from './BookingModal';
 
 const ServiceDetail = ({ service, onBack }) => {
-  const [selectedOffering, setSelectedOffering] = useState(0);
-  const [selectedCareOption, setSelectedCareOption] = useState('8h');
+  const [selectedService, setSelectedService] = useState(service);
+  const [baiViet, setBaiViet] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [selectedPaymentType, setSelectedPaymentType] = useState('thang');
+  const [showBookingModal, setShowBookingModal] = useState(false);
 
-  const careOptions = [
-    { id: '8h', label: 'Chăm sóc 8h', price: '200.000' },
-    { id: '4h', label: 'Chăm sóc 4h', price: '200.000' },
-    { id: '2h', label: 'Chăm sóc 2h', price: '200.000' }
-  ];
+  useEffect(() => {
+    setSelectedService(service);
+    loadBaiViet(service.id);
+  }, [service]);
+
+  const loadBaiViet = async (idDichVu) => {
+    try {
+      setLoading(true);
+      // Load bài viết dịch vụ có trạng thái xuất bản
+      const response = await baiVietDichVuAPI.getAll({
+        id_dich_vu: idDichVu,
+        trang_thai: 'xuat_ban',
+        limit: 1
+      });
+      
+      if (response && response.success && response.data && response.data.length > 0) {
+        const baiVietId = response.data[0].id;
+        const baiVietDetail = await baiVietDichVuAPI.getById(baiVietId);
+        if (baiVietDetail && baiVietDetail.success) {
+          setBaiViet(baiVietDetail.data);
+        }
+      } else {
+        setBaiViet(null);
+      }
+    } catch (error) {
+      console.error('Error loading bai viet:', error);
+      setBaiViet(null);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleServiceClick = (dichVu) => {
+    setSelectedService(dichVu);
+    loadBaiViet(dichVu.id);
+  };
+
+  const formatPrice = (price) => {
+    if (!price) return 'Liên hệ';
+    return new Intl.NumberFormat('vi-VN').format(price) + ' VNĐ';
+  };
+
+  const getDisplayPrice = () => {
+    switch (selectedPaymentType) {
+      case 'thang':
+        return formatPrice(selectedService.gia_thang);
+      case 'quy':
+        return formatPrice(selectedService.gia_quy);
+      case 'nam':
+        return formatPrice(selectedService.gia_nam);
+      default:
+        return formatPrice(selectedService.gia_thang);
+    }
+  };
+
+  const getPaymentLabel = () => {
+    switch (selectedPaymentType) {
+      case 'thang':
+        return 'Thanh toán theo tháng';
+      case 'quy':
+        return 'Thanh toán theo quý';
+      case 'nam':
+        return 'Thanh toán theo năm';
+      default:
+        return 'Thanh toán theo tháng';
+    }
+  };
 
   return (
     <section className="w-full bg-white py-8 md:py-12">
@@ -20,31 +87,41 @@ const ServiceDetail = ({ service, onBack }) => {
             <span className="hover:text-primary cursor-pointer" onClick={onBack}>
               Dịch vụ
             </span>
-            <span className="mx-2">/</span>
-            <span className="text-gray-800">{service.title}</span>
+            {selectedService.loai_dich_vu?.ten && (
+              <>
+                <span className="mx-2">/</span>
+                <span className="text-gray-800">{selectedService.loai_dich_vu.ten}</span>
+              </>
+            )}
+            {selectedService.ten_dich_vu && (
+              <>
+                <span className="mx-2">/</span>
+                <span className="text-gray-800">{selectedService.ten_dich_vu}</span>
+              </>
+            )}
           </nav>
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 lg:gap-12">
           {/* Left Column */}
           <div className="lg:col-span-1 space-y-6">
-            {/* Service Offerings */}
+            {/* Service Offerings - Danh sách dịch vụ cùng loại */}
             <div>
               <h3 className="text-xl md:text-2xl font-raleway-bold text-gray-800 mb-4">
                 Service Offerings
               </h3>
               <ul className="space-y-2">
-                {service.offerings.map((offering, index) => (
+                {service.dichVusOfType && service.dichVusOfType.map((dichVu) => (
                   <li
-                    key={index}
+                    key={dichVu.id}
                     className={`text-sm md:text-base font-raleway-regular p-2 rounded cursor-pointer transition-colors ${
-                      selectedOffering === index
-                        ? 'bg-[#FFF9FB] text-gray-800'
+                      selectedService.id === dichVu.id
+                        ? 'bg-[#FFF9FB] text-gray-800 font-semibold'
                         : 'text-gray-500 hover:bg-gray-50'
                     }`}
-                    onClick={() => setSelectedOffering(index)}
+                    onClick={() => handleServiceClick(dichVu)}
                   >
-                    {offering}
+                    {dichVu.ten_dich_vu}
                   </li>
                 ))}
               </ul>
@@ -59,43 +136,85 @@ const ServiceDetail = ({ service, onBack }) => {
 
               {/* Price */}
               <div className="text-center">
-                <div className="text-4xl md:text-5xl font-raleway-bold text-gray-800 mb-2">
-                  1.000.000
+                <div className="text-3xl md:text-4xl font-raleway-bold text-gray-800 mb-2">
+                  {getDisplayPrice()}
                 </div>
                 <div className="text-sm text-gray-600 font-raleway-regular">
-                  Dịch vụ chăm sóc 24/7
+                  {getPaymentLabel()}
                 </div>
               </div>
 
-              {/* Care Options */}
+              {/* Payment Options */}
               <div className="space-y-3">
-                {careOptions.map((option) => (
-                  <label
-                    key={option.id}
-                    className="flex items-center justify-between p-3 border border-gray-200 rounded cursor-pointer hover:bg-gray-50"
-                  >
+                {selectedService.gia_thang && (
+                  <label className="flex items-center justify-between p-3 border border-gray-200 rounded cursor-pointer hover:bg-gray-50">
                     <div className="flex items-center gap-3">
                       <input
                         type="radio"
-                        name="careOption"
-                        value={option.id}
-                        checked={selectedCareOption === option.id}
-                        onChange={(e) => setSelectedCareOption(e.target.value)}
+                        name="paymentType"
+                        value="thang"
+                        checked={selectedPaymentType === 'thang'}
+                        onChange={(e) => setSelectedPaymentType(e.target.value)}
                         className="w-4 h-4 text-primary"
                       />
                       <span className="text-sm md:text-base font-raleway-regular text-gray-800">
-                        {option.label}
+                        Theo tháng
                       </span>
                     </div>
                     <span className="text-sm md:text-base font-raleway-bold text-gray-800">
-                      {option.price}
+                      {formatPrice(selectedService.gia_thang)}
                     </span>
                   </label>
-                ))}
+                )}
+                
+                {selectedService.gia_quy && (
+                  <label className="flex items-center justify-between p-3 border border-gray-200 rounded cursor-pointer hover:bg-gray-50">
+                    <div className="flex items-center gap-3">
+                      <input
+                        type="radio"
+                        name="paymentType"
+                        value="quy"
+                        checked={selectedPaymentType === 'quy'}
+                        onChange={(e) => setSelectedPaymentType(e.target.value)}
+                        className="w-4 h-4 text-primary"
+                      />
+                      <span className="text-sm md:text-base font-raleway-regular text-gray-800">
+                        Theo quý
+                      </span>
+                    </div>
+                    <span className="text-sm md:text-base font-raleway-bold text-gray-800">
+                      {formatPrice(selectedService.gia_quy)}
+                    </span>
+                  </label>
+                )}
+
+                {selectedService.gia_nam && (
+                  <label className="flex items-center justify-between p-3 border border-gray-200 rounded cursor-pointer hover:bg-gray-50">
+                    <div className="flex items-center gap-3">
+                      <input
+                        type="radio"
+                        name="paymentType"
+                        value="nam"
+                        checked={selectedPaymentType === 'nam'}
+                        onChange={(e) => setSelectedPaymentType(e.target.value)}
+                        className="w-4 h-4 text-primary"
+                      />
+                      <span className="text-sm md:text-base font-raleway-regular text-gray-800">
+                        Theo năm
+                      </span>
+                    </div>
+                    <span className="text-sm md:text-base font-raleway-bold text-gray-800">
+                      {formatPrice(selectedService.gia_nam)}
+                    </span>
+                  </label>
+                )}
               </div>
 
               {/* Book Button */}
-              <button className="w-full py-3 bg-gray-900 text-white font-raleway-bold text-sm md:text-base rounded hover:bg-gray-800 transition-colors">
+              <button 
+                onClick={() => setShowBookingModal(true)}
+                className="w-full py-3 bg-gray-900 text-white font-raleway-bold text-sm md:text-base rounded hover:bg-gray-800 transition-colors"
+              >
                 ĐẶT LỊCH NGAY VỚI DỊCH VỤ NÀY
               </button>
 
@@ -108,35 +227,71 @@ const ServiceDetail = ({ service, onBack }) => {
 
           {/* Right Column */}
           <div className="lg:col-span-2 space-y-6">
-            {/* Title */}
-            <h1 className="text-4xl md:text-5xl lg:text-6xl font-raleway-bold text-gray-800 leading-tight">
-              CHĂM SÓC NỘI TRÚ
-            </h1>
+            {loading ? (
+              <div className="text-center py-12 text-gray-600">Đang tải bài viết...</div>
+            ) : baiViet ? (
+              <>
+                {/* Title */}
+                <h1 className="text-4xl md:text-5xl lg:text-6xl font-raleway-bold text-gray-800 leading-tight">
+                  {baiViet.tieu_de || selectedService.ten_dich_vu}
+                </h1>
 
-            {/* Description */}
-            <div className="space-y-4 text-base md:text-lg text-gray-600 font-raleway-regular leading-relaxed">
-              <p>
-                Đội ngũ điều dưỡng viên của chúng tôi sẽ hỗ trợ người cao tuổi trong các hoạt động sinh hoạt hàng ngày, theo dõi sức khỏe, và thực hiện các bài tập vận động tại nhà.
-              </p>
-              <p>
-                Gia đình có người cao tuổi nằm liệt giường thường gặp nhiều khó khăn trong việc chăm sóc, từ việc vệ sinh cá nhân, cho ăn uống, đến việc theo dõi sức khỏe và phòng ngừa các biến chứng.
-              </p>
-              <p>
-                Ori Home hiểu được những lo lắng này và cung cấp dịch vụ chăm sóc đa dạng, linh hoạt và phù hợp với nhu cầu của từng gia đình, đặc biệt là những người muốn chăm sóc người thân tại nhà thay vì đưa vào viện dưỡng lão.
-              </p>
-            </div>
+                {/* Short Description */}
+                {baiViet.mo_ta_ngan && (
+                  <p className="text-base md:text-lg text-gray-600 font-raleway-regular leading-relaxed">
+                    {baiViet.mo_ta_ngan}
+                  </p>
+                )}
 
-            {/* Image */}
-            <div className="w-full h-64 md:h-80 lg:h-96 overflow-hidden rounded-lg">
-              <img
-                src={detailServiceImage}
-                alt="Chăm sóc nội trú"
-                className="w-full h-full object-cover"
-              />
-            </div>
+                {/* Content */}
+                {baiViet.noi_dung && (
+                  <div 
+                    className="text-base md:text-lg text-gray-600 font-raleway-regular leading-relaxed prose max-w-none"
+                    dangerouslySetInnerHTML={{ __html: baiViet.noi_dung }}
+                  />
+                )}
+
+                {/* Ảnh đại diện */}
+                {baiViet.anh_dai_dien && (
+                  <div className="w-full h-64 md:h-80 lg:h-96 overflow-hidden rounded-lg">
+                    <img
+                      src={normalizeImageUrl(baiViet.anh_dai_dien)}
+                      alt={baiViet.tieu_de}
+                      className="w-full h-full object-cover"
+                    />
+                  </div>
+                )}
+              </>
+            ) : (
+              <>
+                {/* Fallback nếu không có bài viết */}
+                <h1 className="text-4xl md:text-5xl lg:text-6xl font-raleway-bold text-gray-800 leading-tight">
+                  {selectedService.ten_dich_vu}
+                </h1>
+                
+                {selectedService.mo_ta_ngan && (
+                  <p className="text-base md:text-lg text-gray-600 font-raleway-regular leading-relaxed">
+                    {selectedService.mo_ta_ngan}
+                  </p>
+                )}
+
+                {selectedService.mo_ta_day_du && (
+                  <div className="text-base md:text-lg text-gray-600 font-raleway-regular leading-relaxed">
+                    <p>{selectedService.mo_ta_day_du}</p>
+                  </div>
+                )}
+              </>
+            )}
           </div>
         </div>
       </div>
+
+      {/* Booking Modal */}
+      <BookingModal
+        isOpen={showBookingModal}
+        onClose={() => setShowBookingModal(false)}
+        serviceName={selectedService?.ten_dich_vu || ''}
+      />
     </section>
   );
 };

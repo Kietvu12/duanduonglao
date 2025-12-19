@@ -7,6 +7,8 @@ import AboutUs from './pages/AboutUs'
 import Service from './pages/Service'
 import Amenity from './pages/Amenity'
 import Blog from './pages/Blog'
+import Contact from './pages/Contact'
+import EventDetail from './pages/EventDetail'
 import AdminLayout from './components/Admin/Layout'
 import AdminHomePage from './pages/Admin/HomePage'
 import Login from './pages/Admin/Login'
@@ -14,16 +16,19 @@ import BenhNhanPage from './pages/Admin/BenhNhanPage'
 import BenhNhanDetailPage from './pages/Admin/BenhNhanDetailPage'
 import NhanVienPage from './pages/Admin/NhanVienPage'
 import LichKhamPage from './pages/Admin/LichKhamPage'
-import DichVuPage from './pages/Admin/DichVuPage'
+import QuanLyDichVuPage from './pages/Admin/QuanLyDichVuPage'
 import SuKienPage from './pages/Admin/SuKienPage'
 import BaiVietPage from './pages/Admin/BaiVietPage'
 import TuyenDungPage from './pages/Admin/TuyenDungPage'
 import ThuocPage from './pages/Admin/ThuocPage'
-import DinhDuongPage from './pages/Admin/DinhDuongPage'
 import CongViecPage from './pages/Admin/CongViecPage'
 import PhongPage from './pages/Admin/PhongPage'
 import QuanLyPhongPage from './pages/Admin/QuanLyPhongPage'
+import QuanLyPhongPageNew from './pages/Admin/QuanLyPhongPageNew'
 import LichHenTuVanPage from './pages/Admin/LichHenTuVanPage'
+import TaiKhoanPage from './pages/Admin/TaiKhoanPage'
+import CauHinhPage from './pages/Admin/CauHinhPage'
+import MediaCaNhanPage from './pages/Admin/MediaCaNhanPage'
 import './App.css'
 
 // Protected Route Component
@@ -40,7 +45,7 @@ const ProtectedRoute = ({ children }) => {
 function App() {
   return (
     <AuthProvider>
-      <Router>
+      <Router basename="/">
         <Routes>
           {/* Public routes */}
           <Route path="/" element={
@@ -81,7 +86,14 @@ function App() {
           <Route path="/lien-he" element={
             <>
               <Navbar />
-              <div className="min-h-screen p-8"><h1 className="text-2xl font-bold">Liên hệ</h1></div>
+              <Contact />
+              <Footer />
+            </>
+          } />
+          <Route path="/su-kien/:id" element={
+            <>
+              <Navbar />
+              <EventDetail />
               <Footer />
             </>
           } />
@@ -101,15 +113,17 @@ function App() {
             <Route path="benh-nhan/:id" element={<BenhNhanDetailPage />} />
             <Route path="nhan-vien" element={<NhanVienPage />} />
             <Route path="lich-kham" element={<LichKhamPage />} />
-            <Route path="quan-ly-phong" element={<QuanLyPhongPage />} />
-            <Route path="dich-vu" element={<DichVuPage />} />
+            <Route path="quan-ly-phong" element={<QuanLyPhongPageNew />} />
+            <Route path="dich-vu" element={<QuanLyDichVuPage />} />
             <Route path="su-kien" element={<SuKienPage />} />
             <Route path="bai-viet" element={<BaiVietPage />} />
             <Route path="tuyen-dung" element={<TuyenDungPage />} />
             <Route path="thuoc" element={<ThuocPage />} />
-            <Route path="dinh-duong" element={<DinhDuongPage />} />
             <Route path="cong-viec" element={<CongViecPage />} />
             <Route path="lich-hen-tu-van" element={<LichHenTuVanPage />} />
+            <Route path="tai-khoan" element={<TaiKhoanPage />} />
+            <Route path="cau-hinh" element={<CauHinhPage />} />
+            <Route path="media-ca-nhan" element={<MediaCaNhanPage />} />
           </Route>
         </Routes>
       </Router>

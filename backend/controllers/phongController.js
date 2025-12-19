@@ -16,12 +16,12 @@ export const getAllPhong = async (req, res, next) => {
     const params = [];
 
     // Nếu filter theo id_benh_nhan, lấy tất cả phòng (bao gồm cả đã kết thúc)
-    // Nếu không, chỉ lấy phòng đang ở
+    // Nếu không, chỉ lấy phòng đang ở (chưa kết thúc hoặc sẽ kết thúc trong tương lai)
     if (id_benh_nhan) {
       query += ' AND pobn.id_benh_nhan = ?';
       params.push(id_benh_nhan);
     } else {
-      query += ' AND (pobn.ngay_ket_thuc_o IS NULL OR pobn.ngay_ket_thuc_o >= CURDATE())';
+      query += ' AND (pobn.ngay_ket_thuc_o IS NULL OR pobn.ngay_ket_thuc_o > CURDATE())';
     }
 
     if (id_phong) {
@@ -63,6 +63,7 @@ export const getPhongByBenhNhan = async (req, res, next) => {
     const { id } = req.params;
 
     // Lấy phòng đang ở (chưa kết thúc) với thông tin đầy đủ
+    // Chỉ lấy những phòng chưa kết thúc hoặc sẽ kết thúc trong tương lai
     const [phongs] = await pool.execute(
       `SELECT pobn.*, 
               p.ten_phong, p.so_phong as so_phong_thuc_te, p.so_giuong,
@@ -71,7 +72,7 @@ export const getPhongByBenhNhan = async (req, res, next) => {
        LEFT JOIN phong p ON pobn.id_phong = p.id AND p.da_xoa = 0
        LEFT JOIN phan_khu pk ON p.id_phan_khu = pk.id
        WHERE pobn.id_benh_nhan = ?
-         AND (pobn.ngay_ket_thuc_o IS NULL OR pobn.ngay_ket_thuc_o >= CURDATE())
+         AND (pobn.ngay_ket_thuc_o IS NULL OR pobn.ngay_ket_thuc_o > CURDATE())
        ORDER BY pobn.ngay_bat_dau_o DESC
        LIMIT 1`,
       [id]
@@ -122,10 +123,11 @@ export const createPhong = async (req, res, next) => {
     }
 
     // Kiểm tra bệnh nhân có đang ở phòng nào chưa (chưa kết thúc)
+    // Chỉ tìm những phòng chưa kết thúc hoặc sẽ kết thúc trong tương lai
     const [existing] = await pool.execute(
       `SELECT id, id_phong FROM phong_o_benh_nhan 
        WHERE id_benh_nhan = ? 
-         AND (ngay_ket_thuc_o IS NULL OR ngay_ket_thuc_o >= CURDATE())`,
+         AND (ngay_ket_thuc_o IS NULL OR ngay_ket_thuc_o > CURDATE())`,
       [id_benh_nhan]
     );
 
@@ -142,14 +144,16 @@ export const createPhong = async (req, res, next) => {
       );
 
       // Cập nhật trạng thái phòng cũ (nếu không còn ai ở)
+      // Loại trừ bệnh nhân vừa kết thúc (oldRoomId) khi đếm
       const [remainingInOldRoom] = await pool.execute(
         `SELECT COUNT(*) as count 
          FROM phong_o_benh_nhan pobn
          JOIN benh_nhan bn ON pobn.id_benh_nhan = bn.id
          WHERE bn.da_xoa = 0 
            AND pobn.id_phong = ?
-           AND (pobn.ngay_ket_thuc_o IS NULL OR pobn.ngay_ket_thuc_o >= CURDATE())`,
-        [oldPhongId]
+           AND pobn.id != ?
+           AND (pobn.ngay_ket_thuc_o IS NULL OR pobn.ngay_ket_thuc_o > CURDATE())`,
+        [oldPhongId, oldRoomId]
       );
       
       const remainingCount = remainingInOldRoom[0]?.count || 0;
@@ -176,13 +180,14 @@ export const createPhong = async (req, res, next) => {
     const phongData = phongInfo[0];
 
     // Đếm số bệnh nhân hiện tại trong phòng (chưa kết thúc)
+    // Chỉ đếm những người chưa kết thúc hoặc sẽ kết thúc trong tương lai (không đếm những người kết thúc trong ngày hôm nay)
     const [currentPatients] = await pool.execute(
       `SELECT COUNT(*) as count 
        FROM phong_o_benh_nhan pobn
        JOIN benh_nhan bn ON pobn.id_benh_nhan = bn.id
        WHERE bn.da_xoa = 0 
          AND pobn.id_phong = ?
-         AND (pobn.ngay_ket_thuc_o IS NULL OR pobn.ngay_ket_thuc_o >= CURDATE())`,
+         AND (pobn.ngay_ket_thuc_o IS NULL OR pobn.ngay_ket_thuc_o > CURDATE())`,
       [id_phong]
     );
 
@@ -264,6 +269,7 @@ export const updatePhong = async (req, res, next) => {
 
       const phongData = phongInfo[0];
       // Đếm số bệnh nhân hiện tại trong phòng mới (không tính bệnh nhân đang đổi)
+      // Chỉ đếm những người chưa kết thúc hoặc sẽ kết thúc trong tương lai (không đếm những người kết thúc trong ngày hôm nay)
       const [currentPatients] = await pool.execute(
         `SELECT COUNT(*) as count 
          FROM phong_o_benh_nhan pobn
@@ -271,7 +277,7 @@ export const updatePhong = async (req, res, next) => {
          WHERE bn.da_xoa = 0 
            AND pobn.id != ?
            AND pobn.id_phong = ?
-           AND (pobn.ngay_ket_thuc_o IS NULL OR pobn.ngay_ket_thuc_o >= CURDATE())`,
+           AND (pobn.ngay_ket_thuc_o IS NULL OR pobn.ngay_ket_thuc_o > CURDATE())`,
         [id, id_phong]
       );
 
@@ -319,14 +325,16 @@ export const updatePhong = async (req, res, next) => {
     // Cập nhật trạng thái phòng cũ và mới
     if (id_phong !== undefined && id_phong !== oldIdPhong) {
       // Cập nhật phòng cũ
+      // Loại trừ record đang được update (id) vì nó sẽ được chuyển sang phòng mới
       const [oldPatients] = await pool.execute(
         `SELECT COUNT(*) as count 
          FROM phong_o_benh_nhan pobn
          JOIN benh_nhan bn ON pobn.id_benh_nhan = bn.id
          WHERE bn.da_xoa = 0 
            AND pobn.id_phong = ?
-           AND (pobn.ngay_ket_thuc_o IS NULL OR pobn.ngay_ket_thuc_o >= CURDATE())`,
-        [oldIdPhong]
+           AND pobn.id != ?
+           AND (pobn.ngay_ket_thuc_o IS NULL OR pobn.ngay_ket_thuc_o > CURDATE())`,
+        [oldIdPhong, id]
       );
       const oldCount = oldPatients[0]?.count || 0;
       const oldStatus = oldCount > 0 ? 'co_nguoi' : 'trong';
@@ -336,13 +344,14 @@ export const updatePhong = async (req, res, next) => {
       );
 
       // Cập nhật phòng mới
+      // Chỉ đếm những người chưa kết thúc hoặc sẽ kết thúc trong tương lai (không đếm những người kết thúc trong ngày hôm nay)
       const [newPatients] = await pool.execute(
         `SELECT COUNT(*) as count 
          FROM phong_o_benh_nhan pobn
          JOIN benh_nhan bn ON pobn.id_benh_nhan = bn.id
          WHERE bn.da_xoa = 0 
            AND pobn.id_phong = ?
-           AND (pobn.ngay_ket_thuc_o IS NULL OR pobn.ngay_ket_thuc_o >= CURDATE())`,
+           AND (pobn.ngay_ket_thuc_o IS NULL OR pobn.ngay_ket_thuc_o > CURDATE())`,
         [id_phong]
       );
       const newCount = newPatients[0]?.count || 0;
@@ -385,6 +394,7 @@ export const deletePhong = async (req, res, next) => {
     await pool.execute('DELETE FROM phong_o_benh_nhan WHERE id = ?', [id]);
 
     // Cập nhật trạng thái phòng
+    // Chỉ đếm những người chưa kết thúc hoặc sẽ kết thúc trong tương lai
     if (idPhong) {
       const [remainingPatients] = await pool.execute(
         `SELECT COUNT(*) as count 
@@ -392,7 +402,7 @@ export const deletePhong = async (req, res, next) => {
          JOIN benh_nhan bn ON pobn.id_benh_nhan = bn.id
          WHERE bn.da_xoa = 0 
            AND pobn.id_phong = ?
-           AND (pobn.ngay_ket_thuc_o IS NULL OR pobn.ngay_ket_thuc_o >= CURDATE())`,
+           AND (pobn.ngay_ket_thuc_o IS NULL OR pobn.ngay_ket_thuc_o > CURDATE())`,
         [idPhong]
       );
       const remainingCount = remainingPatients[0]?.count || 0;
@@ -419,10 +429,11 @@ export const deletePhongByBenhNhan = async (req, res, next) => {
     const { id_benh_nhan } = req.params;
 
     // Lấy thông tin phòng trước khi xóa
+    // Chỉ tìm những phòng chưa kết thúc hoặc sẽ kết thúc trong tương lai
     const [currentRoom] = await pool.execute(
       `SELECT * FROM phong_o_benh_nhan 
        WHERE id_benh_nhan = ? 
-         AND (ngay_ket_thuc_o IS NULL OR ngay_ket_thuc_o >= CURDATE())`,
+         AND (ngay_ket_thuc_o IS NULL OR ngay_ket_thuc_o > CURDATE())`,
       [id_benh_nhan]
     );
 
@@ -436,12 +447,14 @@ export const deletePhongByBenhNhan = async (req, res, next) => {
     const idPhong = currentRoom[0].id_phong;
 
     // Cập nhật ngày kết thúc thay vì xóa
+    // Chỉ update những record chưa kết thúc hoặc sẽ kết thúc trong tương lai
     await pool.execute(
-      'UPDATE phong_o_benh_nhan SET ngay_ket_thuc_o = CURDATE() WHERE id_benh_nhan = ? AND (ngay_ket_thuc_o IS NULL OR ngay_ket_thuc_o >= CURDATE())',
+      'UPDATE phong_o_benh_nhan SET ngay_ket_thuc_o = CURDATE() WHERE id_benh_nhan = ? AND (ngay_ket_thuc_o IS NULL OR ngay_ket_thuc_o > CURDATE())',
       [id_benh_nhan]
     );
 
     // Cập nhật trạng thái phòng
+    // Chỉ đếm những người chưa kết thúc hoặc sẽ kết thúc trong tương lai
     if (idPhong) {
       const [remainingPatients] = await pool.execute(
         `SELECT COUNT(*) as count 
@@ -449,7 +462,7 @@ export const deletePhongByBenhNhan = async (req, res, next) => {
          JOIN benh_nhan bn ON pobn.id_benh_nhan = bn.id
          WHERE bn.da_xoa = 0 
            AND pobn.id_phong = ?
-           AND (pobn.ngay_ket_thuc_o IS NULL OR pobn.ngay_ket_thuc_o >= CURDATE())`,
+           AND (pobn.ngay_ket_thuc_o IS NULL OR pobn.ngay_ket_thuc_o > CURDATE())`,
         [idPhong]
       );
       const remainingCount = remainingPatients[0]?.count || 0;

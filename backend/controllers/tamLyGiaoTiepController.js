@@ -6,12 +6,21 @@ export const getTamLyGiaoTiepByBenhNhan = async (req, res, next) => {
     const { id_benh_nhan } = req.params;
     const { limit = 30 } = req.query;
 
+    // Đảm bảo limitValue là một số nguyên dương hợp lệ
+    let limitValue = parseInt(limit, 10);
+    if (isNaN(limitValue) || limitValue <= 0 || !Number.isInteger(limitValue)) {
+      limitValue = 30;
+    }
+    // Đảm bảo là số nguyên dương
+    limitValue = Math.max(1, Math.floor(limitValue));
+
+    // Nhúng trực tiếp limitValue vào query sau khi đã validate để tránh lỗi với prepared statements
     const [tamLyGiaoTiep] = await pool.execute(
       `SELECT * FROM tam_ly_giao_tiep 
        WHERE id_benh_nhan = ?
        ORDER BY thoi_gian DESC, ngay_tao DESC
-       LIMIT ?`,
-      [id_benh_nhan, parseInt(limit)]
+       LIMIT ${limitValue}`,
+      [id_benh_nhan]
     );
 
     res.json({

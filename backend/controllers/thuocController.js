@@ -58,8 +58,8 @@ export const createDonThuoc = async (req, res, next) => {
     // Insert medicines
     for (const item of thuoc) {
       await pool.execute(
-        'INSERT INTO thuoc_trong_don (id_don_thuoc, ten_thuoc, lieu_luong, thoi_diem_uong, ghi_chu) VALUES (?, ?, ?, ?, ?)',
-        [result.insertId, item.ten_thuoc, item.lieu_luong, item.thoi_diem_uong, item.ghi_chu]
+        'INSERT INTO thuoc_trong_don (id_don_thuoc, ten_thuoc, lieu_luong, thoi_diem_uong, thoi_gian_uong, ghi_chu) VALUES (?, ?, ?, ?, ?, ?)',
+        [result.insertId, item.ten_thuoc, item.lieu_luong, item.thoi_diem_uong, item.thoi_gian_uong || null, item.ghi_chu]
       );
     }
 
@@ -106,8 +106,8 @@ export const updateDonThuoc = async (req, res, next) => {
       // Insert new medicines
       for (const item of thuoc) {
         await pool.execute(
-          'INSERT INTO thuoc_trong_don (id_don_thuoc, ten_thuoc, lieu_luong, thoi_diem_uong, ghi_chu) VALUES (?, ?, ?, ?, ?)',
-          [id, item.ten_thuoc, item.lieu_luong, item.thoi_diem_uong, item.ghi_chu]
+          'INSERT INTO thuoc_trong_don (id_don_thuoc, ten_thuoc, lieu_luong, thoi_diem_uong, thoi_gian_uong, ghi_chu) VALUES (?, ?, ?, ?, ?, ?)',
+          [id, item.ten_thuoc, item.lieu_luong, item.thoi_diem_uong, item.thoi_gian_uong || null, item.ghi_chu]
         );
       }
     }

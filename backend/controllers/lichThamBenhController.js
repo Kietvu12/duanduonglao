@@ -1,9 +1,12 @@
 import pool from '../config/database.js';
+import { buildLimitOffsetClause, sanitizeLimit } from '../utils/queryHelpers.js';
 
 export const getAllLichThamBenh = async (req, res, next) => {
   try {
     const { page = 1, limit = 100, search, start_date, end_date, trang_thai, id_benh_nhan, id_nguoi_than, khung_gio } = req.query;
-    const offset = (page - 1) * limit;
+    const safePage = Math.max(1, Math.floor(Number(page) || 1));
+    const limitValue = sanitizeLimit(limit, 100);
+    const offset = (safePage - 1) * limitValue;
 
     let query = `
       SELECT ltb.*, 
@@ -62,8 +65,8 @@ export const getAllLichThamBenh = async (req, res, next) => {
       params.push(khung_gio);
     }
 
-    query += ' ORDER BY ltb.ngay DESC, ltb.khung_gio ASC LIMIT ? OFFSET ?';
-    params.push(parseInt(limit), offset);
+    query += ' ORDER BY ltb.ngay DESC, ltb.khung_gio ASC';
+    query += buildLimitOffsetClause(limitValue, offset);
 
     console.log('[Backend] Query:', query);
     console.log('[Backend] Params:', params);
@@ -122,7 +125,7 @@ export const getLichThamBenhById = async (req, res, next) => {
 
 export const createLichThamBenh = async (req, res, next) => {
   try {
-    const { id_benh_nhan, id_nguoi_than, ngay, khung_gio, so_nguoi_di_cung, ghi_chu, trang_thai } = req.body;
+    const { id_benh_nhan, id_nguoi_than, ngay, khung_gio, loai, so_nguoi_di_cung, ghi_chu, trang_thai } = req.body;
 
     if (!id_benh_nhan || !id_nguoi_than || !ngay || !khung_gio) {
       return res.status(400).json({
@@ -137,6 +140,16 @@ export const createLichThamBenh = async (req, res, next) => {
       return res.status(400).json({
         success: false,
         message: 'Khung giờ không hợp lệ'
+      });
+    }
+
+    // Validate loai
+    const validLoai = ['gap_mat', 'goi_dien'];
+    const finalLoai = loai || 'gap_mat';
+    if (!validLoai.includes(finalLoai)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Loại thăm bệnh không hợp lệ'
       });
     }
 
@@ -159,13 +172,14 @@ export const createLichThamBenh = async (req, res, next) => {
     };
 
     const [result] = await pool.execute(
-      `INSERT INTO lich_tham_benh (id_benh_nhan, id_nguoi_than, ngay, khung_gio, so_nguoi_di_cung, ghi_chu, trang_thai)
-       VALUES (?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO lich_tham_benh (id_benh_nhan, id_nguoi_than, ngay, khung_gio, loai, so_nguoi_di_cung, ghi_chu, trang_thai)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         id_benh_nhan,
         id_nguoi_than,
         ngay,
         khung_gio,
+        finalLoai,
         so_nguoi_di_cung ? parseInt(so_nguoi_di_cung) : 0,
         sanitizeValue(ghi_chu),
         finalTrangThai
@@ -185,7 +199,7 @@ export const createLichThamBenh = async (req, res, next) => {
 export const updateLichThamBenh = async (req, res, next) => {
   try {
     const { id } = req.params;
-    const { id_benh_nhan, id_nguoi_than, ngay, khung_gio, so_nguoi_di_cung, ghi_chu, trang_thai } = req.body;
+    const { id_benh_nhan, id_nguoi_than, ngay, khung_gio, loai, so_nguoi_di_cung, ghi_chu, trang_thai } = req.body;
 
     const updateFields = [];
     const updateValues = [];
@@ -215,6 +229,18 @@ export const updateLichThamBenh = async (req, res, next) => {
       }
       updateFields.push('khung_gio = ?');
       updateValues.push(khung_gio);
+    }
+
+    if (loai !== undefined) {
+      const validLoai = ['gap_mat', 'goi_dien'];
+      if (!validLoai.includes(loai)) {
+        return res.status(400).json({
+          success: false,
+          message: 'Loại thăm bệnh không hợp lệ'
+        });
+      }
+      updateFields.push('loai = ?');
+      updateValues.push(loai);
     }
 
     if (so_nguoi_di_cung !== undefined) {

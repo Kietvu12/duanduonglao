@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { 
-  benhNhanAPI, thuocAPI, dinhDuongAPI, congViecAPI, 
+  benhNhanAPI, thuocAPI, congViecAPI, 
   phongAPI, phanKhuAPI, phongNewAPI, nguoiThanAPI, doDungAPI, nhanVienAPI,
-  benhNhanDichVuAPI, dichVuAPI, loaiBenhLyAPI, thongTinBenhAPI
+  benhNhanDichVuAPI, dichVuAPI, loaiBenhLyAPI, thongTinBenhAPI, phanLoaiDoDungAPI
 } from '../../services/api';
 
 export default function BenhNhanDetailPage() {
@@ -12,7 +12,12 @@ export default function BenhNhanDetailPage() {
   const [benhNhan, setBenhNhan] = useState(null);
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState('thong-tin');
-  const [chiSoSinhTon, setChiSoSinhTon] = useState([]);
+  // States for individual vital signs
+  const [huyetAp, setHuyetAp] = useState([]);
+  const [nhipTim, setNhipTim] = useState([]);
+  const [duongHuyet, setDuongHuyet] = useState([]);
+  const [spo2, setSpo2] = useState([]);
+  const [nhietDo, setNhietDo] = useState([]);
   const [donThuocs, setDonThuocs] = useState([]);
   const [thucDons, setThucDons] = useState([]);
   const [congViecs, setCongViecs] = useState([]);
@@ -20,6 +25,7 @@ export default function BenhNhanDetailPage() {
   const [allPhongs, setAllPhongs] = useState([]);
   const [nguoiThans, setNguoiThans] = useState([]);
   const [doDungs, setDoDungs] = useState([]);
+  const [phanLoaiDoDungs, setPhanLoaiDoDungs] = useState([]);
   const [nhanViens, setNhanViens] = useState([]);
   const [phanKhus, setPhanKhus] = useState([]);
   const [phongs, setPhongs] = useState([]);
@@ -40,9 +46,12 @@ export default function BenhNhanDetailPage() {
   const [newThongTinBenh, setNewThongTinBenh] = useState({ ten_benh: '', mo_ta: '' });
   
   // Modal states
-  const [showChiSoModal, setShowChiSoModal] = useState(false);
+  const [showHuyetApModal, setShowHuyetApModal] = useState(false);
+  const [showNhipTimModal, setShowNhipTimModal] = useState(false);
+  const [showDuongHuyetModal, setShowDuongHuyetModal] = useState(false);
+  const [showSpo2Modal, setShowSpo2Modal] = useState(false);
+  const [showNhietDoModal, setShowNhietDoModal] = useState(false);
   const [showThuocModal, setShowThuocModal] = useState(false);
-  const [showThucDonModal, setShowThucDonModal] = useState(false);
   const [showCongViecModal, setShowCongViecModal] = useState(false);
   const [showNguoiThanModal, setShowNguoiThanModal] = useState(false);
   const [showDoDungModal, setShowDoDungModal] = useState(false);
@@ -54,26 +63,58 @@ export default function BenhNhanDetailPage() {
   const [showVanDongPhucHoiModal, setShowVanDongPhucHoiModal] = useState(false);
   
   // Form data states
-  const [chiSoForm, setChiSoForm] = useState({
-    huyet_ap_tam_thu: '',
-    huyet_ap_tam_truong: '',
-    nhip_tim: '',
-    spo2: '',
-    nhiet_do: '',
-    nhip_tho: '',
+  // Forms for individual vital signs
+  const [huyetApForm, setHuyetApForm] = useState({
+    tam_thu: '',
+    tam_truong: '',
+    thoi_gian_do: new Date().toISOString().slice(0, 16),
+    vi_tri_do: '',
+    tu_the_khi_do: '',
     ghi_chu: '',
+    muc_do: '',
+    noi_dung_canh_bao: '',
+  });
+  const [nhipTimForm, setNhipTimForm] = useState({
+    gia_tri_nhip_tim: '',
+    thoi_gian_do: new Date().toISOString().slice(0, 16),
+    tinh_trang_benh_nhan_khi_do: '',
+    ghi_chu: '',
+    muc_do: '',
+    noi_dung_canh_bao: '',
+  });
+  const [duongHuyetForm, setDuongHuyetForm] = useState({
+    gia_tri_duong_huyet: '',
+    thoi_gian_do: new Date().toISOString().slice(0, 16),
+    thoi_diem_do: '',
+    vi_tri_lay_mau: '',
+    trieu_chung_kem_theo: '',
+    ghi_chu: '',
+    muc_do: '',
+    noi_dung_canh_bao: '',
+  });
+  const [spo2Form, setSpo2Form] = useState({
+    gia_tri_spo2: '',
+    pi: '',
+    thoi_gian_do: new Date().toISOString().slice(0, 16),
+    vi_tri_do: '',
+    tinh_trang_ho_hap: '',
+    ghi_chu: '',
+    muc_do: '',
+    noi_dung_canh_bao: '',
+  });
+  const [nhietDoForm, setNhietDoForm] = useState({
+    gia_tri_nhiet_do: '',
+    thoi_gian_do: new Date().toISOString().slice(0, 16),
+    vi_tri_do: '',
+    tinh_trang_luc_do: '',
+    ghi_chu: '',
+    muc_do: '',
+    noi_dung_canh_bao: '',
   });
   const [thuocForm, setThuocForm] = useState({
     mo_ta: '',
     ngay_ke: new Date().toISOString().split('T')[0],
     thuoc: [{ ten_thuoc: '', lieu_luong: '', thoi_diem_uong: '', ghi_chu: '' }],
-  });
-  const [thucDonForm, setThucDonForm] = useState({
-    ngay: new Date().toISOString().split('T')[0],
-    bua_sang: '',
-    bua_trua: '',
-    bua_toi: '',
-    tong_calo: '',
   });
   const [congViecForm, setCongViecForm] = useState({
     ten_cong_viec: '',
@@ -90,6 +131,7 @@ export default function BenhNhanDetailPage() {
     la_nguoi_lien_he_chinh: false,
   });
   const [doDungForm, setDoDungForm] = useState({
+    id_phan_loai: '',
     ten_vat_dung: '',
     so_luong: 1,
     tinh_trang: 'tot',
@@ -103,9 +145,12 @@ export default function BenhNhanDetailPage() {
     giuong: '',
   });
   
-  const [editingChiSo, setEditingChiSo] = useState(null);
+  const [editingHuyetAp, setEditingHuyetAp] = useState(null);
+  const [editingNhipTim, setEditingNhipTim] = useState(null);
+  const [editingDuongHuyet, setEditingDuongHuyet] = useState(null);
+  const [editingSpo2, setEditingSpo2] = useState(null);
+  const [editingNhietDo, setEditingNhietDo] = useState(null);
   const [editingThuoc, setEditingThuoc] = useState(null);
-  const [editingThucDon, setEditingThucDon] = useState(null);
   const [editingNguoiThan, setEditingNguoiThan] = useState(null);
   const [editingDoDung, setEditingDoDung] = useState(null);
   const [editingDichVu, setEditingDichVu] = useState(null);
@@ -156,10 +201,95 @@ export default function BenhNhanDetailPage() {
     ghi_chu: '',
   });
 
+  // Nhóm tabs theo danh mục - phải khai báo trước các hooks
+  const tabGroups = [
+    {
+      id: 'thong-tin-co-ban',
+      label: 'Thông tin cơ bản',
+      icon: 'person',
+      tabs: [
+        { id: 'thong-tin', label: 'Thông tin', icon: 'info' },
+        { id: 'phong', label: 'Phòng', icon: 'bed' },
+        { id: 'nguoi-than', label: 'Người thân', icon: 'group' },
+        { id: 'do-dung', label: 'Vật dụng', icon: 'inventory_2' },
+      ]
+    },
+    {
+      id: 'chi-so-suc-khoe',
+      label: 'Chỉ số sức khỏe',
+      icon: 'monitor_heart',
+      tabs: [
+        { id: 'huyet-ap', label: 'Huyết áp', icon: 'favorite' },
+        { id: 'nhip-tim', label: 'Nhịp tim', icon: 'favorite' },
+        { id: 'duong-huyet', label: 'Đường huyết', icon: 'bloodtype' },
+        { id: 'spo2', label: 'SpO2', icon: 'air' },
+        { id: 'nhiet-do', label: 'Nhiệt độ', icon: 'thermostat' },
+      ]
+    },
+    {
+      id: 'dieu-tri-cham-soc',
+      label: 'Điều trị & Chăm sóc',
+      icon: 'medical_services',
+      tabs: [
+        { id: 'thuoc', label: 'Đơn thuốc', icon: 'medication' },
+        { id: 'cong-viec', label: 'Công việc', icon: 'task' },
+        { id: 'dich-vu', label: 'Dịch vụ', icon: 'medical_services' },
+      ]
+    },
+    {
+      id: 'ho-so-y-te',
+      label: 'Hồ sơ y tế',
+      icon: 'folder',
+      tabs: [
+        { id: 'ho-so-y-te', label: 'Hồ sơ y tế', icon: 'folder' },
+        { id: 'benh-hien-tai', label: 'Bệnh hiện tại', icon: 'medical_information' },
+        { id: 'tam-ly', label: 'Tâm lý giao tiếp', icon: 'psychology' },
+        { id: 'van-dong', label: 'Vận động phục hồi', icon: 'fitness_center' },
+      ]
+    }
+  ];
+
+  // Sidebar states - phải khai báo trước useEffect để tuân thủ Rules of Hooks
+  const getCurrentTabGroup = () => {
+    for (const group of tabGroups) {
+      if (group.tabs.some(tab => tab.id === activeTab)) {
+        return group.id;
+      }
+    }
+    return 'thong-tin-co-ban';
+  };
+
+  // Hàm format giá trị đánh giá sang tiếng Việt có dấu
+  const formatDanhGia = (value) => {
+    if (!value) return 'Bình thường';
+    const mapping = {
+      'thap': 'Thấp',
+      'cao': 'Cao',
+      'binh_thuong': 'Bình thường',
+      'canh_bao': 'Cảnh báo',
+      'nguy_hiem': 'Nguy hiểm',
+      'bat_on': 'Bất ổn'
+    };
+    return mapping[value] || value.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
+  };
+
+  const [activeTabGroup, setActiveTabGroup] = useState(getCurrentTabGroup());
+  // Sidebar mặc định mở trên desktop, đóng trên mobile
+  const [isSidebarOpen, setIsSidebarOpen] = useState(window.innerWidth >= 1024);
+
+  // Cập nhật activeTabGroup khi activeTab thay đổi - phải khai báo trước early returns
+  useEffect(() => {
+    setActiveTabGroup(getCurrentTabGroup());
+  }, [activeTab]);
+
   useEffect(() => {
     if (id) {
       loadBenhNhanDetail();
-      loadChiSoSinhTon();
+      loadHuyetAp();
+      loadNhipTim();
+      loadDuongHuyet();
+      loadSpo2();
+      loadNhietDo();
       loadDonThuocs();
       loadThucDons();
       loadCongViecs();
@@ -167,6 +297,7 @@ export default function BenhNhanDetailPage() {
       loadAllPhongs();
       loadNguoiThans();
       loadDoDungs();
+      loadPhanLoaiDoDungs();
       loadNhanViens();
       loadBenhNhanDichVus();
       loadAllDichVus();
@@ -195,12 +326,49 @@ export default function BenhNhanDetailPage() {
     }
   };
 
-  const loadChiSoSinhTon = async () => {
+  // Load individual vital signs
+  const loadHuyetAp = async () => {
     try {
-      const response = await benhNhanAPI.getChiSoSinhTon(id, { limit: 30 });
-      setChiSoSinhTon(response.data || []);
+      const response = await benhNhanAPI.getHuyetAp(id, { limit: 30 });
+      setHuyetAp(response.data || []);
     } catch (error) {
-      console.error('Error loading chi so:', error);
+      console.error('Error loading huyet ap:', error);
+    }
+  };
+
+  const loadNhipTim = async () => {
+    try {
+      const response = await benhNhanAPI.getNhipTim(id, { limit: 30 });
+      setNhipTim(response.data || []);
+    } catch (error) {
+      console.error('Error loading nhip tim:', error);
+    }
+  };
+
+  const loadDuongHuyet = async () => {
+    try {
+      const response = await benhNhanAPI.getDuongHuyet(id, { limit: 30 });
+      setDuongHuyet(response.data || []);
+    } catch (error) {
+      console.error('Error loading duong huyet:', error);
+    }
+  };
+
+  const loadSpo2 = async () => {
+    try {
+      const response = await benhNhanAPI.getSpo2(id, { limit: 30 });
+      setSpo2(response.data || []);
+    } catch (error) {
+      console.error('Error loading spo2:', error);
+    }
+  };
+
+  const loadNhietDo = async () => {
+    try {
+      const response = await benhNhanAPI.getNhietDo(id, { limit: 30 });
+      setNhietDo(response.data || []);
+    } catch (error) {
+      console.error('Error loading nhiet do:', error);
     }
   };
 
@@ -215,8 +383,8 @@ export default function BenhNhanDetailPage() {
 
   const loadThucDons = async () => {
     try {
-      const response = await dinhDuongAPI.getThucDon({ id_benh_nhan: id, limit: 30 });
-      setThucDons(response.data || []);
+      // Thực đơn đã bị xóa, giữ lại để tránh lỗi
+      setThucDons([]);
     } catch (error) {
       console.error('Error loading thuc don:', error);
     }
@@ -289,6 +457,15 @@ export default function BenhNhanDetailPage() {
     }
   };
 
+  const loadPhanLoaiDoDungs = async () => {
+    try {
+      const response = await phanLoaiDoDungAPI.getAll();
+      setPhanLoaiDoDungs(response.data || []);
+    } catch (error) {
+      console.error('Error loading phan loai do dung:', error);
+    }
+  };
+
   const loadNhanViens = async () => {
     try {
       const response = await nhanVienAPI.getAll();
@@ -351,7 +528,8 @@ export default function BenhNhanDetailPage() {
 
   const loadAllDichVus = async () => {
     try {
-      const response = await dichVuAPI.getAll();
+      // Truyền limit=-1 để lấy tất cả dịch vụ
+      const response = await dichVuAPI.getAll({ limit: -1 });
       setAllDichVus(response.data || []);
     } catch (error) {
       console.error('Error loading all dich vus:', error);
@@ -455,31 +633,332 @@ export default function BenhNhanDetailPage() {
   };
 
   // Chi so sinh ton handlers
-  const handleChiSoSubmit = async (e) => {
+  // Chi so sinh ton - Đã xóa vì không còn bảng chi_so_sinh_ton
+
+  // Helper function để chuyển undefined và empty string thành null
+  const cleanFormData = (data) => {
+    const cleaned = {};
+    for (const [key, value] of Object.entries(data)) {
+      if (value === undefined || value === '') {
+        cleaned[key] = null;
+      } else if (typeof value === 'string' && value.trim() === '') {
+        cleaned[key] = null;
+      } else {
+        cleaned[key] = value;
+      }
+    }
+    return cleaned;
+  };
+
+  // Huyet ap handlers
+  const handleHuyetApSubmit = async (e) => {
     e.preventDefault();
     try {
-      await benhNhanAPI.createChiSoSinhTon(id, chiSoForm);
-      alert('Thêm chỉ số sinh tồn thành công');
-      setShowChiSoModal(false);
-      resetChiSoForm();
-      loadChiSoSinhTon();
+      // Không gửi danh_gia và muc_do lên backend, để backend tự tính
+      const { danh_gia, muc_do, ...formData } = huyetApForm;
+      const cleanedData = cleanFormData(formData);
+      
+      if (editingHuyetAp) {
+        await benhNhanAPI.updateHuyetAp(id, editingHuyetAp.id, cleanedData);
+        alert('Cập nhật huyết áp thành công');
+      } else {
+        await benhNhanAPI.createHuyetAp(id, cleanedData);
+        alert('Thêm huyết áp thành công');
+      }
+      setShowHuyetApModal(false);
+      resetHuyetApForm();
+      loadHuyetAp();
     } catch (error) {
       alert('Lỗi: ' + error.message);
     }
   };
 
-  const resetChiSoForm = () => {
-    setChiSoForm({
-      huyet_ap_tam_thu: '',
-      huyet_ap_tam_truong: '',
-      nhip_tim: '',
-      spo2: '',
-      nhiet_do: '',
-      nhip_tho: '',
-      ghi_chu: '',
+  const handleEditHuyetAp = (item) => {
+    setEditingHuyetAp(item);
+    setHuyetApForm({
+      tam_thu: item.tam_thu || '',
+      tam_truong: item.tam_truong || '',
+      thoi_gian_do: item.thoi_gian_do ? new Date(item.thoi_gian_do).toISOString().slice(0, 16) : new Date().toISOString().slice(0, 16),
+      vi_tri_do: item.vi_tri_do || '',
+      tu_the_khi_do: item.tu_the_khi_do || '',
+      ghi_chu: item.ghi_chu || '',
+      muc_do: item.muc_do || '',
+      noi_dung_canh_bao: item.noi_dung_canh_bao || '',
     });
-    setEditingChiSo(null);
+    setShowHuyetApModal(true);
   };
+
+  const handleDeleteHuyetAp = async (itemId) => {
+    if (!confirm('Bạn có chắc muốn xóa chỉ số huyết áp này?')) return;
+    try {
+      await benhNhanAPI.deleteHuyetAp(id, itemId);
+      alert('Xóa huyết áp thành công');
+      loadHuyetAp();
+    } catch (error) {
+      alert('Lỗi: ' + error.message);
+    }
+  };
+
+  const resetHuyetApForm = () => {
+    setHuyetApForm({
+      tam_thu: '',
+      tam_truong: '',
+      thoi_gian_do: new Date().toISOString().slice(0, 16),
+      vi_tri_do: '',
+      tu_the_khi_do: '',
+      ghi_chu: '',
+      muc_do: '',
+      noi_dung_canh_bao: '',
+    });
+    setEditingHuyetAp(null);
+  };
+
+  // Nhip tim handlers
+  const handleNhipTimSubmit = async (e) => {
+    e.preventDefault();
+    try {
+      // Không gửi danh_gia và muc_do lên backend, để backend tự tính
+      const { danh_gia, muc_do, ...formData } = nhipTimForm;
+      const cleanedData = cleanFormData(formData);
+      
+      if (editingNhipTim) {
+        await benhNhanAPI.updateNhipTim(id, editingNhipTim.id, cleanedData);
+        alert('Cập nhật nhịp tim thành công');
+      } else {
+        await benhNhanAPI.createNhipTim(id, cleanedData);
+        alert('Thêm nhịp tim thành công');
+      }
+      setShowNhipTimModal(false);
+      resetNhipTimForm();
+      loadNhipTim();
+    } catch (error) {
+      alert('Lỗi: ' + error.message);
+    }
+  };
+
+  const handleEditNhipTim = (item) => {
+    setEditingNhipTim(item);
+    setNhipTimForm({
+      gia_tri_nhip_tim: item.gia_tri_nhip_tim || '',
+      thoi_gian_do: item.thoi_gian_do ? new Date(item.thoi_gian_do).toISOString().slice(0, 16) : new Date().toISOString().slice(0, 16),
+      tinh_trang_benh_nhan_khi_do: item.tinh_trang_benh_nhan_khi_do || '',
+      ghi_chu: item.ghi_chu || '',
+      muc_do: item.muc_do || '',
+      noi_dung_canh_bao: item.noi_dung_canh_bao || '',
+    });
+    setShowNhipTimModal(true);
+  };
+
+  const handleDeleteNhipTim = async (itemId) => {
+    if (!confirm('Bạn có chắc muốn xóa chỉ số nhịp tim này?')) return;
+    try {
+      await benhNhanAPI.deleteNhipTim(id, itemId);
+      alert('Xóa nhịp tim thành công');
+      loadNhipTim();
+    } catch (error) {
+      alert('Lỗi: ' + error.message);
+    }
+  };
+
+  const resetNhipTimForm = () => {
+    setNhipTimForm({
+      gia_tri_nhip_tim: '',
+      thoi_gian_do: new Date().toISOString().slice(0, 16),
+      tinh_trang_benh_nhan_khi_do: '',
+      ghi_chu: '',
+      muc_do: '',
+      noi_dung_canh_bao: '',
+    });
+    setEditingNhipTim(null);
+  };
+
+  // Duong huyet handlers
+  const handleDuongHuyetSubmit = async (e) => {
+    e.preventDefault();
+    try {
+      // Không gửi danh_gia và muc_do lên backend, để backend tự tính
+      const { danh_gia, muc_do, ...formData } = duongHuyetForm;
+      const cleanedData = cleanFormData(formData);
+      
+      if (editingDuongHuyet) {
+        await benhNhanAPI.updateDuongHuyet(id, editingDuongHuyet.id, cleanedData);
+        alert('Cập nhật đường huyết thành công');
+      } else {
+        await benhNhanAPI.createDuongHuyet(id, cleanedData);
+        alert('Thêm đường huyết thành công');
+      }
+      setShowDuongHuyetModal(false);
+      resetDuongHuyetForm();
+      loadDuongHuyet();
+    } catch (error) {
+      alert('Lỗi: ' + error.message);
+    }
+  };
+
+  const handleEditDuongHuyet = (item) => {
+    setEditingDuongHuyet(item);
+    setDuongHuyetForm({
+      gia_tri_duong_huyet: item.gia_tri_duong_huyet || '',
+      thoi_gian_do: item.thoi_gian_do ? new Date(item.thoi_gian_do).toISOString().slice(0, 16) : new Date().toISOString().slice(0, 16),
+      thoi_diem_do: item.thoi_diem_do || '',
+      vi_tri_lay_mau: item.vi_tri_lay_mau || '',
+      trieu_chung_kem_theo: item.trieu_chung_kem_theo || '',
+      ghi_chu: item.ghi_chu || '',
+      muc_do: item.muc_do || '',
+      noi_dung_canh_bao: item.noi_dung_canh_bao || '',
+    });
+    setShowDuongHuyetModal(true);
+  };
+
+  const handleDeleteDuongHuyet = async (itemId) => {
+    if (!confirm('Bạn có chắc muốn xóa chỉ số đường huyết này?')) return;
+    try {
+      await benhNhanAPI.deleteDuongHuyet(id, itemId);
+      alert('Xóa đường huyết thành công');
+      loadDuongHuyet();
+    } catch (error) {
+      alert('Lỗi: ' + error.message);
+    }
+  };
+
+  const resetDuongHuyetForm = () => {
+    setDuongHuyetForm({
+      gia_tri_duong_huyet: '',
+      thoi_gian_do: new Date().toISOString().slice(0, 16),
+      thoi_diem_do: '',
+      vi_tri_lay_mau: '',
+      trieu_chung_kem_theo: '',
+      ghi_chu: '',
+      muc_do: '',
+      noi_dung_canh_bao: '',
+    });
+    setEditingDuongHuyet(null);
+  };
+
+  // SpO2 handlers
+  const handleSpo2Submit = async (e) => {
+    e.preventDefault();
+    try {
+      // Không gửi muc_do lên backend, để backend tự tính
+      const { muc_do, ...formData } = spo2Form;
+      const cleanedData = cleanFormData(formData);
+      
+      if (editingSpo2) {
+        await benhNhanAPI.updateSpo2(id, editingSpo2.id, cleanedData);
+        alert('Cập nhật SpO2 thành công');
+      } else {
+        await benhNhanAPI.createSpo2(id, cleanedData);
+        alert('Thêm SpO2 thành công');
+      }
+      setShowSpo2Modal(false);
+      resetSpo2Form();
+      loadSpo2();
+    } catch (error) {
+      alert('Lỗi: ' + error.message);
+    }
+  };
+
+  const handleEditSpo2 = (item) => {
+    setEditingSpo2(item);
+    setSpo2Form({
+      gia_tri_spo2: item.gia_tri_spo2 || '',
+      pi: item.pi || '',
+      thoi_gian_do: item.thoi_gian_do ? new Date(item.thoi_gian_do).toISOString().slice(0, 16) : new Date().toISOString().slice(0, 16),
+      vi_tri_do: item.vi_tri_do || '',
+      tinh_trang_ho_hap: item.tinh_trang_ho_hap || '',
+      ghi_chu: item.ghi_chu || '',
+      muc_do: item.muc_do || '',
+      noi_dung_canh_bao: item.noi_dung_canh_bao || '',
+    });
+    setShowSpo2Modal(true);
+  };
+
+  const handleDeleteSpo2 = async (itemId) => {
+    if (!confirm('Bạn có chắc muốn xóa chỉ số SpO2 này?')) return;
+    try {
+      await benhNhanAPI.deleteSpo2(id, itemId);
+      alert('Xóa SpO2 thành công');
+      loadSpo2();
+    } catch (error) {
+      alert('Lỗi: ' + error.message);
+    }
+  };
+
+  const resetSpo2Form = () => {
+    setSpo2Form({
+      gia_tri_spo2: '',
+      pi: '',
+      thoi_gian_do: new Date().toISOString().slice(0, 16),
+      vi_tri_do: '',
+      tinh_trang_ho_hap: '',
+      ghi_chu: '',
+      muc_do: '',
+      noi_dung_canh_bao: '',
+    });
+    setEditingSpo2(null);
+  };
+
+  // Nhiet do handlers
+  const handleNhietDoSubmit = async (e) => {
+    e.preventDefault();
+    try {
+      // Không gửi danh_gia và muc_do lên backend, để backend tự tính
+      const { danh_gia, muc_do, ...formData } = nhietDoForm;
+      const cleanedData = cleanFormData(formData);
+      
+      if (editingNhietDo) {
+        await benhNhanAPI.updateNhietDo(id, editingNhietDo.id, cleanedData);
+        alert('Cập nhật nhiệt độ thành công');
+      } else {
+        await benhNhanAPI.createNhietDo(id, cleanedData);
+        alert('Thêm nhiệt độ thành công');
+      }
+      setShowNhietDoModal(false);
+      resetNhietDoForm();
+      loadNhietDo();
+    } catch (error) {
+      alert('Lỗi: ' + error.message);
+    }
+  };
+
+  const handleEditNhietDo = (item) => {
+    setEditingNhietDo(item);
+    setNhietDoForm({
+      gia_tri_nhiet_do: item.gia_tri_nhiet_do || '',
+      thoi_gian_do: item.thoi_gian_do ? new Date(item.thoi_gian_do).toISOString().slice(0, 16) : new Date().toISOString().slice(0, 16),
+      vi_tri_do: item.vi_tri_do || '',
+      tinh_trang_luc_do: item.tinh_trang_luc_do || '',
+      ghi_chu: item.ghi_chu || '',
+      muc_do: item.muc_do || '',
+      noi_dung_canh_bao: item.noi_dung_canh_bao || '',
+    });
+    setShowNhietDoModal(true);
+  };
+
+  const handleDeleteNhietDo = async (itemId) => {
+    if (!confirm('Bạn có chắc muốn xóa chỉ số nhiệt độ này?')) return;
+    try {
+      await benhNhanAPI.deleteNhietDo(id, itemId);
+      alert('Xóa nhiệt độ thành công');
+      loadNhietDo();
+    } catch (error) {
+      alert('Lỗi: ' + error.message);
+    }
+  };
+
+  const resetNhietDoForm = () => {
+    setNhietDoForm({
+      gia_tri_nhiet_do: '',
+      thoi_gian_do: new Date().toISOString().slice(0, 16),
+      vi_tri_do: '',
+      tinh_trang_luc_do: '',
+      ghi_chu: '',
+      muc_do: '',
+      noi_dung_canh_bao: '',
+    });
+    setEditingNhietDo(null);
+  };
+
 
   // Thuoc handlers
   const handleThuocSubmit = async (e) => {
@@ -523,31 +1002,7 @@ export default function BenhNhanDetailPage() {
     setEditingThuoc(null);
   };
 
-  // Thuc don handlers
-  const handleThucDonSubmit = async (e) => {
-    e.preventDefault();
-    try {
-      const data = { ...thucDonForm, id_benh_nhan: id };
-      await dinhDuongAPI.createThucDon(data);
-      alert('Tạo thực đơn thành công');
-      setShowThucDonModal(false);
-      resetThucDonForm();
-      loadThucDons();
-    } catch (error) {
-      alert('Lỗi: ' + error.message);
-    }
-  };
-
-  const resetThucDonForm = () => {
-    setThucDonForm({
-      ngay: new Date().toISOString().split('T')[0],
-      bua_sang: '',
-      bua_trua: '',
-      bua_toi: '',
-      tong_calo: '',
-    });
-    setEditingThucDon(null);
-  };
+  // Thuc don handlers - Đã xóa vì không còn dinh dưỡng
 
   // Cong viec handlers
   const handleCongViecSubmit = async (e) => {
@@ -583,8 +1038,15 @@ export default function BenhNhanDetailPage() {
         await nguoiThanAPI.update(editingNguoiThan.id, data);
         alert('Cập nhật người thân thành công');
       } else {
-        await nguoiThanAPI.create(data);
-        alert('Thêm người thân thành công');
+        const response = await nguoiThanAPI.create(data);
+        let message = 'Thêm người thân thành công';
+        if (response.data?.tai_khoan_id) {
+          message += '\n\nTài khoản đã được tạo tự động với:';
+          message += '\n- Email/SĐT: ' + (nguoiThanForm.email || nguoiThanForm.so_dien_thoai);
+          message += '\n- Mật khẩu mặc định: 123456';
+          message += '\n- Vai trò: Người nhà';
+        }
+        alert(message);
       }
       setShowNguoiThanModal(false);
       resetNguoiThanForm();
@@ -634,7 +1096,11 @@ export default function BenhNhanDetailPage() {
   const handleDoDungSubmit = async (e) => {
     e.preventDefault();
     try {
-      const data = { ...doDungForm, id_benh_nhan: id };
+      const data = { 
+        ...doDungForm, 
+        id_benh_nhan: id,
+        id_phan_loai: doDungForm.id_phan_loai ? parseInt(doDungForm.id_phan_loai) : null
+      };
       if (editingDoDung) {
         await doDungAPI.update(editingDoDung.id, data);
         alert('Cập nhật vật dụng thành công');
@@ -653,6 +1119,7 @@ export default function BenhNhanDetailPage() {
   const handleEditDoDung = (dd) => {
     setEditingDoDung(dd);
     setDoDungForm({
+      id_phan_loai: dd.id_phan_loai ? String(dd.id_phan_loai) : '',
       ten_vat_dung: dd.ten_vat_dung || '',
       so_luong: dd.so_luong || 1,
       tinh_trang: dd.tinh_trang || 'tot',
@@ -674,6 +1141,7 @@ export default function BenhNhanDetailPage() {
 
   const resetDoDungForm = () => {
     setDoDungForm({
+      id_phan_loai: '',
       ten_vat_dung: '',
       so_luong: 1,
       tinh_trang: 'tot',
@@ -984,6 +1452,13 @@ export default function BenhNhanDetailPage() {
   // Phong handlers
   const handlePhongSubmit = async (e) => {
     e.preventDefault();
+    
+    // Kiểm tra nếu bệnh nhân đã xuất viện
+    if (benhNhan?.tinh_trang_hien_tai === 'Đã xuất viện') {
+      alert('Bệnh nhân đã xuất viện, không thể phân phòng hoặc đổi phòng');
+      return;
+    }
+    
     try {
       // Nếu chọn từ dropdown (id_phong), lấy thông tin từ phòng đó
       let data = { ...phongForm };
@@ -1175,6 +1650,12 @@ export default function BenhNhanDetailPage() {
 
   // Load phân khu và phòng khi mở modal
   const handleOpenPhongModal = () => {
+    // Kiểm tra nếu bệnh nhân đã xuất viện
+    if (benhNhan?.tinh_trang_hien_tai === 'Đã xuất viện') {
+      alert('Bệnh nhân đã xuất viện, không thể phân phòng hoặc đổi phòng');
+      return;
+    }
+    
     loadPhanKhus();
     if (phong) {
       // Nếu đã có phòng, tìm phân khu và phòng tương ứng
@@ -1202,15 +1683,6 @@ export default function BenhNhanDetailPage() {
     }
   };
 
-  const handleDeleteThucDon = async (tdId) => {
-    if (!confirm('Bạn có chắc muốn xóa thực đơn này?')) return;
-    try {
-      // Note: API might need delete endpoint
-      alert('Chức năng xóa thực đơn sẽ được thêm sau');
-    } catch (error) {
-      alert('Lỗi: ' + error.message);
-    }
-  };
 
   if (loading) {
     return <div className="text-center py-8">Đang tải...</div>;
@@ -1220,21 +1692,21 @@ export default function BenhNhanDetailPage() {
     return <div className="text-center py-8 text-red-500">Không tìm thấy bệnh nhân</div>;
   }
 
-  const tabs = [
-    { id: 'thong-tin', label: 'Thông tin', icon: 'info' },
-    { id: 'chi-so', label: 'Chỉ số sinh tồn', icon: 'monitor_heart' },
-    { id: 'thuoc', label: 'Đơn thuốc', icon: 'medication' },
-    { id: 'dinh-duong', label: 'Dinh dưỡng', icon: 'restaurant' },
-    { id: 'cong-viec', label: 'Công việc', icon: 'task' },
-    { id: 'phong', label: 'Phòng', icon: 'bed' },
-    { id: 'dich-vu', label: 'Dịch vụ', icon: 'medical_services' },
-    { id: 'nguoi-than', label: 'Người thân', icon: 'group' },
-    { id: 'do-dung', label: 'Vật dụng', icon: 'inventory_2' },
-    { id: 'ho-so-y-te', label: 'Hồ sơ y tế', icon: 'folder' },
-    { id: 'benh-hien-tai', label: 'Bệnh hiện tại', icon: 'medical_information' },
-    { id: 'tam-ly', label: 'Tâm lý giao tiếp', icon: 'psychology' },
-    { id: 'van-dong', label: 'Vận động phục hồi', icon: 'fitness_center' },
-  ];
+  // Xử lý khi chọn tab - tự động mở sidebar group tương ứng
+  const handleTabClick = (tabId) => {
+    setActiveTab(tabId);
+    // Tự động mở sidebar group chứa tab được chọn
+    for (const group of tabGroups) {
+      if (group.tabs.some(tab => tab.id === tabId)) {
+        setActiveTabGroup(group.id);
+        break;
+      }
+    }
+    // Trên mobile, đóng sidebar sau khi chọn tab
+    if (window.innerWidth < 1024) {
+      setTimeout(() => setIsSidebarOpen(false), 300);
+    }
+  };
 
   return (
     <div className="w-full max-w-[100vw] overflow-x-hidden box-border font-raleway" style={{ width: '100%', maxWidth: '100vw', boxSizing: 'border-box' }}>
@@ -1293,38 +1765,117 @@ export default function BenhNhanDetailPage() {
           </div>
         </div>
 
-        {/* Tabs */}
-        <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden w-full" style={{ maxWidth: '100%', boxSizing: 'border-box' }}>
-          <div className="border-b border-gray-200 w-full overflow-hidden bg-gray-50" style={{ maxWidth: '100%', boxSizing: 'border-box' }}>
-            <nav 
-              className="flex -mb-px overflow-x-auto scroll-smooth" 
-              style={{ 
-                scrollbarWidth: 'thin', 
-                WebkitOverflowScrolling: 'touch',
-                width: '100%',
-                maxWidth: '100%',
-                boxSizing: 'border-box',
-                minWidth: 0
-              }}
-            >
-              {tabs.map((tab) => (
+        {/* Main Content with Sidebar */}
+        <div className="flex gap-4 w-full relative" style={{ maxWidth: '100%', boxSizing: 'border-box' }}>
+          {/* Sidebar Toggle Button (Mobile) */}
+          <button
+            onClick={() => setIsSidebarOpen(!isSidebarOpen)}
+            className="lg:hidden fixed top-20 left-4 z-40 bg-[#4A90E2] text-white p-2 rounded-lg shadow-lg hover:bg-[#4A90E2]/90 transition-colors"
+            title={isSidebarOpen ? 'Ẩn menu' : 'Hiện menu'}
+          >
+            <span className="material-symbols-outlined text-xl" style={{ fontVariationSettings: "'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24" }}>
+              {isSidebarOpen ? 'close' : 'menu'}
+            </span>
+          </button>
+
+          {/* Sidebar Overlay (Mobile) */}
+          {isSidebarOpen && (
+            <div 
+              className="lg:hidden fixed inset-0 bg-black bg-opacity-50 z-30"
+              onClick={() => setIsSidebarOpen(false)}
+            />
+          )}
+
+          {/* Sidebar */}
+          <div className={`${
+            isSidebarOpen 
+              ? 'w-64' 
+              : 'w-0'
+          } transition-all duration-300 overflow-hidden flex-shrink-0`}>
+            <div className={`bg-white rounded-xl border border-gray-200 shadow-lg lg:shadow-sm overflow-y-auto ${
+              isSidebarOpen 
+                ? 'block fixed lg:relative top-20 lg:top-auto left-0 lg:left-auto z-40 lg:z-auto' 
+                : 'hidden'
+            }`} style={{ 
+              maxHeight: 'calc(100vh - 200px)',
+              height: 'calc(100vh - 100px)',
+              width: '256px'
+            }}>
+              <div className="p-4 border-b border-gray-200 flex items-center justify-between">
+                <h3 className="font-bold text-gray-800 text-sm">Danh mục</h3>
                 <button
-                  key={tab.id}
-                  onClick={() => setActiveTab(tab.id)}
-                  className={`flex items-center gap-2 px-4 sm:px-6 md:px-8 py-4 text-sm font-semibold border-b-2 transition-all whitespace-nowrap flex-shrink-0 ${
-                    activeTab === tab.id
-                      ? 'border-[#4A90E2] text-[#4A90E2] bg-[#4A90E2]/5'
-                      : 'border-transparent text-gray-600 hover:text-[#4A90E2] hover:border-gray-300 hover:bg-gray-50'
-                  }`}
+                  onClick={() => setIsSidebarOpen(!isSidebarOpen)}
+                  className="p-1 hover:bg-gray-100 rounded transition-colors lg:block hidden"
+                  title={isSidebarOpen ? 'Thu gọn' : 'Mở rộng'}
                 >
                   <span className="material-symbols-outlined text-lg" style={{ fontVariationSettings: "'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24" }}>
+                    {isSidebarOpen ? 'chevron_left' : 'chevron_right'}
+                  </span>
+                </button>
+              </div>
+              <nav className="p-2">
+                {tabGroups.map((group) => (
+                  <div key={group.id} className="mb-2">
+                    <button
+                      onClick={() => setActiveTabGroup(activeTabGroup === group.id ? null : group.id)}
+                      className={`w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-sm font-semibold transition-colors ${
+                        activeTabGroup === group.id
+                          ? 'bg-[#4A90E2]/10 text-[#4A90E2]'
+                          : 'text-gray-700 hover:bg-gray-50'
+                      }`}
+                    >
+                      <div className="flex items-center gap-2">
+                        <span className="material-symbols-outlined text-lg" style={{ fontVariationSettings: "'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24" }}>
+                          {group.icon}
+                        </span>
+                        <span>{group.label}</span>
+                      </div>
+                      <span className="material-symbols-outlined text-base transition-transform" style={{ 
+                        fontVariationSettings: "'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24",
+                        transform: activeTabGroup === group.id ? 'rotate(90deg)' : 'rotate(0deg)'
+                      }}>
+                        chevron_right
+                      </span>
+                    </button>
+                    {activeTabGroup === group.id && (
+                      <div className="mt-1 ml-4 space-y-1">
+                        {group.tabs.map((tab) => (
+                <button
+                  key={tab.id}
+                            onClick={() => handleTabClick(tab.id)}
+                            className={`w-full flex items-center gap-2 px-3 py-2 rounded-lg text-sm transition-colors ${
+                    activeTab === tab.id
+                                ? 'bg-[#4A90E2] text-white font-semibold'
+                                : 'text-gray-600 hover:bg-gray-100'
+                  }`}
+                >
+                            <span className="material-symbols-outlined text-base" style={{ fontVariationSettings: "'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24" }}>
                     {tab.icon}
                   </span>
-                  <span className="hidden sm:inline">{tab.label}</span>
-                  <span className="sm:hidden">{tab.label.length > 6 ? tab.label.substring(0, 6) + '...' : tab.label}</span>
+                            <span>{tab.label}</span>
                 </button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
               ))}
             </nav>
+            </div>
+          </div>
+
+          {/* Content Area */}
+          <div className="flex-1 min-w-0">
+            <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden w-full">
+              {/* Tab Header */}
+              <div className="border-b border-gray-200 bg-gray-50 px-6 py-4">
+                <div className="flex items-center gap-3">
+                  <span className="material-symbols-outlined text-xl text-[#4A90E2]" style={{ fontVariationSettings: "'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24" }}>
+                    {tabGroups.find(g => g.tabs.some(t => t.id === activeTab))?.tabs.find(t => t.id === activeTab)?.icon || 'info'}
+                  </span>
+                  <h2 className="text-xl font-bold text-gray-800">
+                    {tabGroups.find(g => g.tabs.some(t => t.id === activeTab))?.tabs.find(t => t.id === activeTab)?.label || 'Thông tin'}
+                  </h2>
+                </div>
           </div>
 
         <div className="p-6 lg:p-8">
@@ -1392,27 +1943,27 @@ export default function BenhNhanDetailPage() {
             </div>
           )}
 
-          {/* Tab: Chỉ số sinh tồn */}
-          {activeTab === 'chi-so' && (
+          {/* Tab: Huyết áp */}
+          {activeTab === 'huyet-ap' && (
             <div>
               <div className="flex justify-between items-center mb-6">
-                <h3 className="text-xl font-bold text-gray-800">Chỉ số sinh tồn</h3>
+                <h3 className="text-xl font-bold text-gray-800">Huyết áp</h3>
                 <button
                   onClick={() => {
-                    resetChiSoForm();
-                    setShowChiSoModal(true);
+                    resetHuyetApForm();
+                    setShowHuyetApModal(true);
                   }}
                   className="flex items-center gap-2 px-4 py-2 bg-[#4A90E2] text-white rounded-lg hover:bg-[#4A90E2]/90 transition-colors text-sm font-semibold"
                 >
                   <span className="material-symbols-outlined text-base" style={{ fontVariationSettings: "'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24" }}>add</span>
-                  <span>Thêm chỉ số</span>
+                  <span>Thêm huyết áp</span>
                 </button>
               </div>
-              {chiSoSinhTon.length === 0 ? (
+              {huyetAp.length === 0 ? (
                 <div className="bg-gray-50 rounded-xl p-12 text-center border border-gray-200">
-                  <span className="material-symbols-outlined text-6xl text-gray-300 mb-4" style={{ fontVariationSettings: "'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24" }}>monitor_heart</span>
-                  <p className="text-gray-500 text-lg mb-2">Chưa có dữ liệu chỉ số sinh tồn</p>
-                  <p className="text-gray-400 text-sm">Bấm "Thêm chỉ số" để bắt đầu</p>
+                  <span className="material-symbols-outlined text-6xl text-gray-300 mb-4" style={{ fontVariationSettings: "'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24" }}>favorite</span>
+                  <p className="text-gray-500 text-lg mb-2">Chưa có dữ liệu huyết áp</p>
+                  <p className="text-gray-400 text-sm">Bấm "Thêm huyết áp" để bắt đầu</p>
                 </div>
               ) : (
                 <div className="bg-white rounded-xl border border-gray-200 overflow-hidden">
@@ -1421,28 +1972,51 @@ export default function BenhNhanDetailPage() {
                       <thead className="bg-gray-50">
                         <tr>
                           <th className="px-6 py-4 text-left text-xs font-medium text-gray-600 uppercase tracking-wider">Thời gian</th>
-                          <th className="px-6 py-4 text-left text-xs font-medium text-gray-600 uppercase tracking-wider">Huyết áp</th>
-                          <th className="px-6 py-4 text-left text-xs font-medium text-gray-600 uppercase tracking-wider">Nhịp tim</th>
-                          <th className="px-6 py-4 text-left text-xs font-medium text-gray-600 uppercase tracking-wider">SpO2</th>
-                          <th className="px-6 py-4 text-left text-xs font-medium text-gray-600 uppercase tracking-wider">Nhiệt độ</th>
-                          <th className="px-6 py-4 text-left text-xs font-medium text-gray-600 uppercase tracking-wider">Nhịp thở</th>
-                          <th className="px-6 py-4 text-left text-xs font-medium text-gray-600 uppercase tracking-wider">Ghi chú</th>
+                          <th className="px-6 py-4 text-left text-xs font-medium text-gray-600 uppercase tracking-wider">Tâm thu</th>
+                          <th className="px-6 py-4 text-left text-xs font-medium text-gray-600 uppercase tracking-wider">Tâm trương</th>
+                          <th className="px-6 py-4 text-left text-xs font-medium text-gray-600 uppercase tracking-wider">Đánh giá</th>
+                          <th className="px-6 py-4 text-left text-xs font-medium text-gray-600 uppercase tracking-wider">Vị trí đo</th>
+                          <th className="px-6 py-4 text-left text-xs font-medium text-gray-600 uppercase tracking-wider">Tư thế</th>
+                          <th className="px-6 py-4 text-left text-xs font-medium text-gray-600 uppercase tracking-wider">Mức độ</th>
+                          <th className="px-6 py-4 text-left text-xs font-medium text-gray-600 uppercase tracking-wider">Thao tác</th>
                         </tr>
                       </thead>
                       <tbody className="bg-white divide-y divide-gray-200">
-                        {chiSoSinhTon.map((cs) => (
-                          <tr key={cs.id} className="hover:bg-gray-50 transition-colors">
+                        {huyetAp.map((item) => (
+                          <tr key={item.id} className="hover:bg-gray-50 transition-colors">
                             <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                              {new Date(cs.thoi_gian).toLocaleString('vi-VN')}
+                              {item.thoi_gian_do ? new Date(item.thoi_gian_do).toLocaleString('vi-VN') : '-'}
                             </td>
-                            <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 font-medium">
-                              {cs.huyet_ap_tam_thu}/{cs.huyet_ap_tam_truong} mmHg
+                            <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 font-medium">{item.tam_thu || '-'} mmHg</td>
+                            <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 font-medium">{item.tam_truong || '-'} mmHg</td>
+                            <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{item.danh_gia_chi_tiet ? formatDanhGia(item.danh_gia_chi_tiet) : '-'}</td>
+                            <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{item.vi_tri_do ? item.vi_tri_do.replace('_', ' ') : '-'}</td>
+                            <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{item.tu_the_khi_do || '-'}</td>
+                            <td className="px-6 py-4 whitespace-nowrap">
+                              <span className={`px-2 py-1 text-xs font-medium rounded-full ${
+                                item.muc_do === 'nguy_hiem' ? 'bg-red-100 text-red-800' :
+                                item.muc_do === 'canh_bao' ? 'bg-yellow-100 text-yellow-800' :
+                                'bg-green-100 text-green-800'
+                              }`}>
+                                {formatDanhGia(item.muc_do)}
+                              </span>
                             </td>
-                            <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{cs.nhip_tim} bpm</td>
-                            <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{cs.spo2}%</td>
-                            <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{cs.nhiet_do}°C</td>
-                            <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{cs.nhip_tho || '-'} lần/phút</td>
-                            <td className="px-6 py-4 text-sm text-gray-600">{cs.ghi_chu || '-'}</td>
+                            <td className="px-6 py-4 whitespace-nowrap">
+                              <div className="flex gap-2">
+                                <button
+                                  onClick={() => handleEditHuyetAp(item)}
+                                  className="text-blue-600 hover:text-blue-900 text-sm"
+                                >
+                                  Sửa
+                                </button>
+                                <button
+                                  onClick={() => handleDeleteHuyetAp(item.id)}
+                                  className="text-red-600 hover:text-red-900 text-sm"
+                                >
+                                  Xóa
+                                </button>
+                              </div>
+                            </td>
                           </tr>
                         ))}
                       </tbody>
@@ -1452,6 +2026,329 @@ export default function BenhNhanDetailPage() {
               )}
             </div>
           )}
+
+          {/* Tab: Nhịp tim */}
+          {activeTab === 'nhip-tim' && (
+            <div>
+              <div className="flex justify-between items-center mb-6">
+                <h3 className="text-xl font-bold text-gray-800">Nhịp tim</h3>
+                <button
+                  onClick={() => {
+                    resetNhipTimForm();
+                    setShowNhipTimModal(true);
+                  }}
+                  className="flex items-center gap-2 px-4 py-2 bg-[#4A90E2] text-white rounded-lg hover:bg-[#4A90E2]/90 transition-colors text-sm font-semibold"
+                >
+                  <span className="material-symbols-outlined text-base" style={{ fontVariationSettings: "'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24" }}>add</span>
+                  <span>Thêm nhịp tim</span>
+                </button>
+              </div>
+              {nhipTim.length === 0 ? (
+                <div className="bg-gray-50 rounded-xl p-12 text-center border border-gray-200">
+                  <span className="material-symbols-outlined text-6xl text-gray-300 mb-4" style={{ fontVariationSettings: "'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24" }}>favorite</span>
+                  <p className="text-gray-500 text-lg mb-2">Chưa có dữ liệu nhịp tim</p>
+                  <p className="text-gray-400 text-sm">Bấm "Thêm nhịp tim" để bắt đầu</p>
+                </div>
+              ) : (
+                <div className="bg-white rounded-xl border border-gray-200 overflow-hidden">
+                  <div className="overflow-x-auto">
+                    <table className="min-w-full divide-y divide-gray-200">
+                      <thead className="bg-gray-50">
+                        <tr>
+                          <th className="px-6 py-4 text-left text-xs font-medium text-gray-600 uppercase tracking-wider">Thời gian</th>
+                          <th className="px-6 py-4 text-left text-xs font-medium text-gray-600 uppercase tracking-wider">Giá trị (bpm)</th>
+                          <th className="px-6 py-4 text-left text-xs font-medium text-gray-600 uppercase tracking-wider">Đánh giá</th>
+                          <th className="px-6 py-4 text-left text-xs font-medium text-gray-600 uppercase tracking-wider">Tình trạng bệnh nhân</th>
+                          <th className="px-6 py-4 text-left text-xs font-medium text-gray-600 uppercase tracking-wider">Mức độ</th>
+                          <th className="px-6 py-4 text-left text-xs font-medium text-gray-600 uppercase tracking-wider">Thao tác</th>
+                        </tr>
+                      </thead>
+                      <tbody className="bg-white divide-y divide-gray-200">
+                        {nhipTim.map((item) => (
+                          <tr key={item.id} className="hover:bg-gray-50 transition-colors">
+                            <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                              {item.thoi_gian_do ? new Date(item.thoi_gian_do).toLocaleString('vi-VN') : '-'}
+                            </td>
+                            <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 font-medium">{item.gia_tri_nhip_tim || '-'} bpm</td>
+                            <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{item.danh_gia_chi_tiet ? formatDanhGia(item.danh_gia_chi_tiet) : '-'}</td>
+                            <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{item.tinh_trang_benh_nhan_khi_do ? item.tinh_trang_benh_nhan_khi_do.replace('_', ' ') : '-'}</td>
+                            <td className="px-6 py-4 whitespace-nowrap">
+                              <span className={`px-2 py-1 text-xs font-medium rounded-full ${
+                                item.muc_do === 'nguy_hiem' ? 'bg-red-100 text-red-800' :
+                                item.muc_do === 'canh_bao' ? 'bg-yellow-100 text-yellow-800' :
+                                'bg-green-100 text-green-800'
+                              }`}>
+                                {formatDanhGia(item.muc_do)}
+                              </span>
+                            </td>
+                            <td className="px-6 py-4 whitespace-nowrap">
+                              <div className="flex gap-2">
+                                <button
+                                  onClick={() => handleEditNhipTim(item)}
+                                  className="text-blue-600 hover:text-blue-900 text-sm"
+                                >
+                                  Sửa
+                                </button>
+                                <button
+                                  onClick={() => handleDeleteNhipTim(item.id)}
+                                  className="text-red-600 hover:text-red-900 text-sm"
+                                >
+                                  Xóa
+                                </button>
+                              </div>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* Tab: Đường huyết */}
+          {activeTab === 'duong-huyet' && (
+            <div>
+              <div className="flex justify-between items-center mb-6">
+                <h3 className="text-xl font-bold text-gray-800">Đường huyết</h3>
+                <button
+                  onClick={() => {
+                    resetDuongHuyetForm();
+                    setShowDuongHuyetModal(true);
+                  }}
+                  className="flex items-center gap-2 px-4 py-2 bg-[#4A90E2] text-white rounded-lg hover:bg-[#4A90E2]/90 transition-colors text-sm font-semibold"
+                >
+                  <span className="material-symbols-outlined text-base" style={{ fontVariationSettings: "'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24" }}>add</span>
+                  <span>Thêm đường huyết</span>
+                </button>
+              </div>
+              {duongHuyet.length === 0 ? (
+                <div className="bg-gray-50 rounded-xl p-12 text-center border border-gray-200">
+                  <span className="material-symbols-outlined text-6xl text-gray-300 mb-4" style={{ fontVariationSettings: "'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24" }}>bloodtype</span>
+                  <p className="text-gray-500 text-lg mb-2">Chưa có dữ liệu đường huyết</p>
+                  <p className="text-gray-400 text-sm">Bấm "Thêm đường huyết" để bắt đầu</p>
+                </div>
+              ) : (
+                <div className="bg-white rounded-xl border border-gray-200 overflow-hidden">
+                  <div className="overflow-x-auto">
+                    <table className="min-w-full divide-y divide-gray-200">
+                      <thead className="bg-gray-50">
+                        <tr>
+                          <th className="px-6 py-4 text-left text-xs font-medium text-gray-600 uppercase tracking-wider">Thời gian</th>
+                          <th className="px-6 py-4 text-left text-xs font-medium text-gray-600 uppercase tracking-wider">Giá trị (mmol/L)</th>
+                          <th className="px-6 py-4 text-left text-xs font-medium text-gray-600 uppercase tracking-wider">Đánh giá</th>
+                          <th className="px-6 py-4 text-left text-xs font-medium text-gray-600 uppercase tracking-wider">Vị trí lấy mẫu</th>
+                          <th className="px-6 py-4 text-left text-xs font-medium text-gray-600 uppercase tracking-wider">Mức độ</th>
+                          <th className="px-6 py-4 text-left text-xs font-medium text-gray-600 uppercase tracking-wider">Thao tác</th>
+                        </tr>
+                      </thead>
+                      <tbody className="bg-white divide-y divide-gray-200">
+                        {duongHuyet.map((item) => (
+                          <tr key={item.id} className="hover:bg-gray-50 transition-colors">
+                            <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                              {item.thoi_gian_do ? new Date(item.thoi_gian_do).toLocaleString('vi-VN') : '-'}
+                            </td>
+                            <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 font-medium">{item.gia_tri_duong_huyet || '-'} mmol/L</td>
+                            <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{item.danh_gia_chi_tiet ? formatDanhGia(item.danh_gia_chi_tiet) : '-'}</td>
+                            <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{item.vi_tri_lay_mau ? item.vi_tri_lay_mau.replace('_', ' ') : '-'}</td>
+                            <td className="px-6 py-4 whitespace-nowrap">
+                              <span className={`px-2 py-1 text-xs font-medium rounded-full ${
+                                item.muc_do === 'nguy_hiem' ? 'bg-red-100 text-red-800' :
+                                item.muc_do === 'canh_bao' ? 'bg-yellow-100 text-yellow-800' :
+                                'bg-green-100 text-green-800'
+                              }`}>
+                                {formatDanhGia(item.muc_do)}
+                              </span>
+                            </td>
+                            <td className="px-6 py-4 whitespace-nowrap">
+                              <div className="flex gap-2">
+                                <button
+                                  onClick={() => handleEditDuongHuyet(item)}
+                                  className="text-blue-600 hover:text-blue-900 text-sm"
+                                >
+                                  Sửa
+                                </button>
+                                <button
+                                  onClick={() => handleDeleteDuongHuyet(item.id)}
+                                  className="text-red-600 hover:text-red-900 text-sm"
+                                >
+                                  Xóa
+                                </button>
+                              </div>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* Tab: SpO2 */}
+          {activeTab === 'spo2' && (
+            <div>
+              <div className="flex justify-between items-center mb-6">
+                <h3 className="text-xl font-bold text-gray-800">SpO2</h3>
+                <button
+                  onClick={() => {
+                    resetSpo2Form();
+                    setShowSpo2Modal(true);
+                  }}
+                  className="flex items-center gap-2 px-4 py-2 bg-[#4A90E2] text-white rounded-lg hover:bg-[#4A90E2]/90 transition-colors text-sm font-semibold"
+                >
+                  <span className="material-symbols-outlined text-base" style={{ fontVariationSettings: "'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24" }}>add</span>
+                  <span>Thêm SpO2</span>
+                </button>
+              </div>
+              {spo2.length === 0 ? (
+                <div className="bg-gray-50 rounded-xl p-12 text-center border border-gray-200">
+                  <span className="material-symbols-outlined text-6xl text-gray-300 mb-4" style={{ fontVariationSettings: "'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24" }}>air</span>
+                  <p className="text-gray-500 text-lg mb-2">Chưa có dữ liệu SpO2</p>
+                  <p className="text-gray-400 text-sm">Bấm "Thêm SpO2" để bắt đầu</p>
+                </div>
+              ) : (
+                <div className="bg-white rounded-xl border border-gray-200 overflow-hidden">
+                  <div className="overflow-x-auto">
+                    <table className="min-w-full divide-y divide-gray-200">
+                      <thead className="bg-gray-50">
+                        <tr>
+                          <th className="px-6 py-4 text-left text-xs font-medium text-gray-600 uppercase tracking-wider">Thời gian</th>
+                          <th className="px-6 py-4 text-left text-xs font-medium text-gray-600 uppercase tracking-wider">Giá trị (%)</th>
+                          <th className="px-6 py-4 text-left text-xs font-medium text-gray-600 uppercase tracking-wider">Vị trí đo</th>
+                          <th className="px-6 py-4 text-left text-xs font-medium text-gray-600 uppercase tracking-wider">Tình trạng hô hấp</th>
+                          <th className="px-6 py-4 text-left text-xs font-medium text-gray-600 uppercase tracking-wider">Mức độ</th>
+                          <th className="px-6 py-4 text-left text-xs font-medium text-gray-600 uppercase tracking-wider">Thao tác</th>
+                        </tr>
+                      </thead>
+                      <tbody className="bg-white divide-y divide-gray-200">
+                        {spo2.map((item) => (
+                          <tr key={item.id} className="hover:bg-gray-50 transition-colors">
+                            <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                              {item.thoi_gian_do ? new Date(item.thoi_gian_do).toLocaleString('vi-VN') : '-'}
+                            </td>
+                            <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 font-medium">{item.gia_tri_spo2 || '-'}%</td>
+                            <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{item.vi_tri_do ? item.vi_tri_do.replace('_', ' ') : '-'}</td>
+                            <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{item.tinh_trang_ho_hap ? item.tinh_trang_ho_hap.replace('_', ' ') : '-'}</td>
+                            <td className="px-6 py-4 whitespace-nowrap">
+                              <span className={`px-2 py-1 text-xs font-medium rounded-full ${
+                                item.muc_do === 'nguy_hiem' ? 'bg-red-100 text-red-800' :
+                                item.muc_do === 'canh_bao' ? 'bg-yellow-100 text-yellow-800' :
+                                'bg-green-100 text-green-800'
+                              }`}>
+                                {formatDanhGia(item.muc_do)}
+                              </span>
+                            </td>
+                            <td className="px-6 py-4 whitespace-nowrap">
+                              <div className="flex gap-2">
+                                <button
+                                  onClick={() => handleEditSpo2(item)}
+                                  className="text-blue-600 hover:text-blue-900 text-sm"
+                                >
+                                  Sửa
+                                </button>
+                                <button
+                                  onClick={() => handleDeleteSpo2(item.id)}
+                                  className="text-red-600 hover:text-red-900 text-sm"
+                                >
+                                  Xóa
+                                </button>
+                              </div>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* Tab: Nhiệt độ */}
+          {activeTab === 'nhiet-do' && (
+            <div>
+              <div className="flex justify-between items-center mb-6">
+                <h3 className="text-xl font-bold text-gray-800">Nhiệt độ</h3>
+                <button
+                  onClick={() => {
+                    resetNhietDoForm();
+                    setShowNhietDoModal(true);
+                  }}
+                  className="flex items-center gap-2 px-4 py-2 bg-[#4A90E2] text-white rounded-lg hover:bg-[#4A90E2]/90 transition-colors text-sm font-semibold"
+                >
+                  <span className="material-symbols-outlined text-base" style={{ fontVariationSettings: "'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24" }}>add</span>
+                  <span>Thêm nhiệt độ</span>
+                </button>
+              </div>
+              {nhietDo.length === 0 ? (
+                <div className="bg-gray-50 rounded-xl p-12 text-center border border-gray-200">
+                  <span className="material-symbols-outlined text-6xl text-gray-300 mb-4" style={{ fontVariationSettings: "'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24" }}>thermostat</span>
+                  <p className="text-gray-500 text-lg mb-2">Chưa có dữ liệu nhiệt độ</p>
+                  <p className="text-gray-400 text-sm">Bấm "Thêm nhiệt độ" để bắt đầu</p>
+                </div>
+              ) : (
+                <div className="bg-white rounded-xl border border-gray-200 overflow-hidden">
+                  <div className="overflow-x-auto">
+                    <table className="min-w-full divide-y divide-gray-200">
+                      <thead className="bg-gray-50">
+                        <tr>
+                          <th className="px-6 py-4 text-left text-xs font-medium text-gray-600 uppercase tracking-wider">Thời gian</th>
+                          <th className="px-6 py-4 text-left text-xs font-medium text-gray-600 uppercase tracking-wider">Giá trị (°C)</th>
+                          <th className="px-6 py-4 text-left text-xs font-medium text-gray-600 uppercase tracking-wider">Đánh giá</th>
+                          <th className="px-6 py-4 text-left text-xs font-medium text-gray-600 uppercase tracking-wider">Vị trí đo</th>
+                          <th className="px-6 py-4 text-left text-xs font-medium text-gray-600 uppercase tracking-wider">Tình trạng lúc đo</th>
+                          <th className="px-6 py-4 text-left text-xs font-medium text-gray-600 uppercase tracking-wider">Mức độ</th>
+                          <th className="px-6 py-4 text-left text-xs font-medium text-gray-600 uppercase tracking-wider">Thao tác</th>
+                        </tr>
+                      </thead>
+                      <tbody className="bg-white divide-y divide-gray-200">
+                        {nhietDo.map((item) => (
+                          <tr key={item.id} className="hover:bg-gray-50 transition-colors">
+                            <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                              {item.thoi_gian_do ? new Date(item.thoi_gian_do).toLocaleString('vi-VN') : '-'}
+                            </td>
+                            <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 font-medium">{item.gia_tri_nhiet_do || '-'}°C</td>
+                            <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{item.danh_gia_chi_tiet ? formatDanhGia(item.danh_gia_chi_tiet) : '-'}</td>
+                            <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{item.vi_tri_do ? item.vi_tri_do.replace('_', ' ') : '-'}</td>
+                            <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{item.tinh_trang_luc_do ? item.tinh_trang_luc_do.replace('_', ' ') : '-'}</td>
+                            <td className="px-6 py-4 whitespace-nowrap">
+                              <span className={`px-2 py-1 text-xs font-medium rounded-full ${
+                                item.muc_do === 'nguy_hiem' ? 'bg-red-100 text-red-800' :
+                                item.muc_do === 'canh_bao' ? 'bg-yellow-100 text-yellow-800' :
+                                'bg-green-100 text-green-800'
+                              }`}>
+                                {formatDanhGia(item.muc_do)}
+                              </span>
+                            </td>
+                            <td className="px-6 py-4 whitespace-nowrap">
+                              <div className="flex gap-2">
+                                <button
+                                  onClick={() => handleEditNhietDo(item)}
+                                  className="text-blue-600 hover:text-blue-900 text-sm"
+                                >
+                                  Sửa
+                                </button>
+                                <button
+                                  onClick={() => handleDeleteNhietDo(item.id)}
+                                  className="text-red-600 hover:text-red-900 text-sm"
+                                >
+                                  Xóa
+                                </button>
+                              </div>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+
 
           {/* Tab: Đơn thuốc */}
           {activeTab === 'thuoc' && (
@@ -1509,69 +2406,6 @@ export default function BenhNhanDetailPage() {
             </div>
           )}
 
-          {/* Tab: Dinh dưỡng */}
-          {activeTab === 'dinh-duong' && (
-            <div>
-              <div className="flex justify-between items-center mb-6">
-                <h3 className="text-xl font-bold text-gray-800">Thực đơn</h3>
-                <button
-                  onClick={() => {
-                    resetThucDonForm();
-                    setShowThucDonModal(true);
-                  }}
-                  className="flex items-center gap-2 px-4 py-2 bg-[#4A90E2] text-white rounded-lg hover:bg-[#4A90E2]/90 transition-colors text-sm font-semibold"
-                >
-                  <span className="material-symbols-outlined text-base" style={{ fontVariationSettings: "'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24" }}>add</span>
-                  <span>Thêm thực đơn</span>
-                </button>
-              </div>
-              {thucDons.length === 0 ? (
-                <div className="bg-gray-50 rounded-xl p-12 text-center border border-gray-200">
-                  <span className="material-symbols-outlined text-6xl text-gray-300 mb-4" style={{ fontVariationSettings: "'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24" }}>restaurant</span>
-                  <p className="text-gray-500 text-lg mb-2">Chưa có thực đơn</p>
-                  <p className="text-gray-400 text-sm">Bấm "Thêm thực đơn" để bắt đầu</p>
-                </div>
-              ) : (
-                <div className="space-y-4">
-                  {thucDons.map((td) => (
-                    <div key={td.id} className="bg-white border border-gray-200 rounded-xl p-5 shadow-sm hover:shadow-md transition-shadow">
-                      <div className="flex justify-between items-start mb-4">
-                        <div>
-                          <p className="font-bold text-gray-900">
-                            Ngày: {new Date(td.ngay).toLocaleDateString('vi-VN')}
-                          </p>
-                          <p className="text-sm text-gray-600 mt-1">
-                            Tổng calo: <span className="font-semibold text-[#4A90E2]">{td.tong_calo || 0} kcal</span>
-                          </p>
-                        </div>
-                        <button
-                          onClick={() => handleDeleteThucDon(td.id)}
-                          className="flex items-center gap-1 px-3 py-1.5 bg-red-50 text-red-600 rounded-lg hover:bg-red-100 transition-colors text-sm font-semibold"
-                        >
-                          <span className="material-symbols-outlined text-base" style={{ fontVariationSettings: "'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24" }}>delete</span>
-                          <span>Xóa</span>
-                        </button>
-                      </div>
-                      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mt-4">
-                        <div className="bg-gray-50 rounded-lg p-4 border border-gray-200">
-                          <p className="text-sm font-semibold text-gray-700 mb-2">Bữa sáng</p>
-                          <p className="text-sm text-gray-900">{td.bua_sang || '-'}</p>
-                        </div>
-                        <div className="bg-gray-50 rounded-lg p-4 border border-gray-200">
-                          <p className="text-sm font-semibold text-gray-700 mb-2">Bữa trưa</p>
-                          <p className="text-sm text-gray-900">{td.bua_trua || '-'}</p>
-                        </div>
-                        <div className="bg-gray-50 rounded-lg p-4 border border-gray-200">
-                          <p className="text-sm font-semibold text-gray-700 mb-2">Bữa tối</p>
-                          <p className="text-sm text-gray-900">{td.bua_toi || '-'}</p>
-                        </div>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-          )}
 
           {/* Tab: Công việc */}
           {activeTab === 'cong-viec' && (
@@ -1640,12 +2474,21 @@ export default function BenhNhanDetailPage() {
             <div>
               <div className="flex justify-between items-center mb-4">
                 <h3 className="text-xl font-bold text-gray-800">Lịch sử phòng</h3>
-                <button
-                  onClick={handleOpenPhongModal}
-                  className="flex items-center gap-2 px-4 py-2 bg-[#4A90E2] text-white rounded-lg hover:bg-[#4A90E2]/90 transition-colors text-sm font-semibold"
-                >
-                  + Phân phòng mới
-                </button>
+                {benhNhan?.tinh_trang_hien_tai === 'Đã xuất viện' ? (
+                  <div className="bg-yellow-50 border border-yellow-200 rounded-lg px-4 py-2">
+                    <p className="text-sm text-yellow-800">
+                      <span className="material-symbols-outlined text-base align-middle mr-2" style={{ fontVariationSettings: "'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24" }}>info</span>
+                      Bệnh nhân đã xuất viện, không thể phân phòng
+                    </p>
+                  </div>
+                ) : (
+                  <button
+                    onClick={handleOpenPhongModal}
+                    className="flex items-center gap-2 px-4 py-2 bg-[#4A90E2] text-white rounded-lg hover:bg-[#4A90E2]/90 transition-colors text-sm font-semibold"
+                  >
+                    + Phân phòng mới
+                  </button>
+                )}
               </div>
               {allPhongs.length === 0 ? (
                 <div className="bg-gray-50 rounded-xl p-12 text-center border border-gray-200">
@@ -1709,7 +2552,7 @@ export default function BenhNhanDetailPage() {
                               </span>
                             </td>
                             <td className="px-6 py-5 whitespace-nowrap">
-                              {isCurrent && (
+                              {isCurrent && benhNhan?.tinh_trang_hien_tai !== 'Đã xuất viện' && (
                                 <div className="flex gap-2">
                                   <button
                                     onClick={handleOpenPhongModal}
@@ -1834,15 +2677,24 @@ export default function BenhNhanDetailPage() {
             <div>
               <div className="flex justify-between items-center mb-4">
                 <h3 className="text-xl font-bold text-gray-800">Dịch vụ</h3>
-                <button
-                  onClick={() => {
-                    resetDichVuForm();
-                    setShowDichVuModal(true);
-                  }}
-                  className="flex items-center gap-2 px-4 py-2 bg-[#4A90E2] text-white rounded-lg hover:bg-[#4A90E2]/90 transition-colors text-sm font-semibold"
-                >
-                  + Thêm dịch vụ
-                </button>
+                {benhNhan?.tinh_trang_hien_tai === 'Đã xuất viện' ? (
+                  <div className="bg-yellow-50 border border-yellow-200 rounded-lg px-4 py-2">
+                    <p className="text-sm text-yellow-800">
+                      <span className="material-symbols-outlined text-base align-middle mr-2" style={{ fontVariationSettings: "'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24" }}>info</span>
+                      Bệnh nhân đã xuất viện, không thể thêm dịch vụ
+                    </p>
+                  </div>
+                ) : (
+                  <button
+                    onClick={() => {
+                      resetDichVuForm();
+                      setShowDichVuModal(true);
+                    }}
+                    className="flex items-center gap-2 px-4 py-2 bg-[#4A90E2] text-white rounded-lg hover:bg-[#4A90E2]/90 transition-colors text-sm font-semibold"
+                  >
+                    + Thêm dịch vụ
+                  </button>
+                )}
               </div>
               {benhNhanDichVus.length === 0 ? (
                 <div className="bg-gray-50 rounded-xl p-12 text-center border border-gray-200">
@@ -1953,6 +2805,11 @@ export default function BenhNhanDetailPage() {
                     <div key={dd.id} className="bg-white border border-gray-200 rounded-xl p-5 shadow-sm hover:shadow-md transition-shadow">
                       <div className="flex justify-between items-start mb-3">
                         <div className="flex-1">
+                          {dd.ten_phan_loai && (
+                            <span className="inline-block px-2 py-1 text-xs font-medium bg-blue-100 text-blue-800 rounded-full mb-2">
+                              {dd.ten_phan_loai}
+                            </span>
+                          )}
                           <p className="font-bold text-gray-900">{dd.ten_vat_dung}</p>
                           <p className="text-sm text-gray-600 mt-1">Số lượng: <span className="font-semibold">{dd.so_luong}</span></p>
                         </div>
@@ -2270,78 +3127,109 @@ export default function BenhNhanDetailPage() {
               )}
             </div>
           )}
+              </div>
+            </div>
         </div>
         </div>
       </div>
 
-      {/* Modal: Chi so sinh ton */}
-      {showChiSoModal && (
+      {/* Modal: Huyet ap */}
+      {showHuyetApModal && (
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
           <div className="bg-white rounded-lg p-6 w-full max-w-2xl max-h-[90vh] overflow-y-auto">
-            <h2 className="text-2xl font-bold mb-4">Thêm chỉ số sinh tồn</h2>
-            <form onSubmit={handleChiSoSubmit} className="space-y-4">
+            <h2 className="text-2xl font-bold mb-4">{editingHuyetAp ? 'Sửa huyết áp' : 'Thêm huyết áp'}</h2>
+            <form onSubmit={handleHuyetApSubmit} className="space-y-4">
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Huyết áp tâm thu (mmHg)</label>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">Tâm thu (mmHg) *</label>
                   <input
                     type="number"
-                    value={chiSoForm.huyet_ap_tam_thu}
-                    onChange={(e) => setChiSoForm({ ...chiSoForm, huyet_ap_tam_thu: e.target.value })}
+                    required
+                    value={huyetApForm.tam_thu}
+                    onChange={(e) => setHuyetApForm({ ...huyetApForm, tam_thu: e.target.value })}
                     className="w-full px-3 py-2 border border-gray-300 rounded-lg"
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Huyết áp tâm trương (mmHg)</label>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">Tâm trương (mmHg) *</label>
                   <input
                     type="number"
-                    value={chiSoForm.huyet_ap_tam_truong}
-                    onChange={(e) => setChiSoForm({ ...chiSoForm, huyet_ap_tam_truong: e.target.value })}
+                    required
+                    value={huyetApForm.tam_truong}
+                    onChange={(e) => setHuyetApForm({ ...huyetApForm, tam_truong: e.target.value })}
                     className="w-full px-3 py-2 border border-gray-300 rounded-lg"
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Nhịp tim (bpm)</label>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">Đánh giá</label>
                   <input
-                    type="number"
-                    value={chiSoForm.nhip_tim}
-                    onChange={(e) => setChiSoForm({ ...chiSoForm, nhip_tim: e.target.value })}
+                    type="text"
+                    readOnly
+                    value={editingHuyetAp?.danh_gia_chi_tiet ? formatDanhGia(editingHuyetAp.danh_gia_chi_tiet) : 'Sẽ được tính tự động'}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg bg-gray-50"
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">Thời gian đo *</label>
+                  <input
+                    type="datetime-local"
+                    required
+                    value={huyetApForm.thoi_gian_do}
+                    onChange={(e) => setHuyetApForm({ ...huyetApForm, thoi_gian_do: e.target.value })}
                     className="w-full px-3 py-2 border border-gray-300 rounded-lg"
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">SpO2 (%)</label>
-                  <input
-                    type="number"
-                    value={chiSoForm.spo2}
-                    onChange={(e) => setChiSoForm({ ...chiSoForm, spo2: e.target.value })}
+                  <label className="block text-sm font-medium text-gray-700 mb-1">Vị trí đo</label>
+                  <select
+                    value={huyetApForm.vi_tri_do}
+                    onChange={(e) => setHuyetApForm({ ...huyetApForm, vi_tri_do: e.target.value })}
                     className="w-full px-3 py-2 border border-gray-300 rounded-lg"
-                  />
+                  >
+                    <option value="">Chọn vị trí</option>
+                    <option value="tay_trai">Tay trái</option>
+                    <option value="tay_phai">Tay phải</option>
+                    <option value="dau_goi">Đầu gối</option>
+                    <option value="co_chan">Cổ chân</option>
+                  </select>
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Nhiệt độ (°C)</label>
-                  <input
-                    type="number"
-                    step="0.1"
-                    value={chiSoForm.nhiet_do}
-                    onChange={(e) => setChiSoForm({ ...chiSoForm, nhiet_do: e.target.value })}
+                  <label className="block text-sm font-medium text-gray-700 mb-1">Tư thế khi đo</label>
+                  <select
+                    value={huyetApForm.tu_the_khi_do}
+                    onChange={(e) => setHuyetApForm({ ...huyetApForm, tu_the_khi_do: e.target.value })}
                     className="w-full px-3 py-2 border border-gray-300 rounded-lg"
-                  />
+                  >
+                    <option value="">Chọn tư thế</option>
+                    <option value="nam">Nằm</option>
+                    <option value="ngoi">Ngồi</option>
+                    <option value="dung">Đứng</option>
+                  </select>
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Nhịp thở (lần/phút)</label>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">Mức độ <span className="text-xs text-gray-500">(Tự động tính)</span></label>
                   <input
-                    type="number"
-                    value={chiSoForm.nhip_tho}
-                    onChange={(e) => setChiSoForm({ ...chiSoForm, nhip_tho: e.target.value })}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg"
+                    type="text"
+                    value={huyetApForm.muc_do ? formatDanhGia(huyetApForm.muc_do) : 'Sẽ được tính tự động'}
+                    readOnly
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg bg-gray-50 text-gray-600"
                   />
                 </div>
               </div>
               <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">Nội dung cảnh báo</label>
+                <textarea
+                  value={huyetApForm.noi_dung_canh_bao}
+                  onChange={(e) => setHuyetApForm({ ...huyetApForm, noi_dung_canh_bao: e.target.value })}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg"
+                  rows="2"
+                />
+              </div>
+              <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">Ghi chú</label>
                 <textarea
-                  value={chiSoForm.ghi_chu}
-                  onChange={(e) => setChiSoForm({ ...chiSoForm, ghi_chu: e.target.value })}
+                  value={huyetApForm.ghi_chu}
+                  onChange={(e) => setHuyetApForm({ ...huyetApForm, ghi_chu: e.target.value })}
                   className="w-full px-3 py-2 border border-gray-300 rounded-lg"
                   rows="2"
                 />
@@ -2350,8 +3238,8 @@ export default function BenhNhanDetailPage() {
                 <button
                   type="button"
                   onClick={() => {
-                    setShowChiSoModal(false);
-                    resetChiSoForm();
+                    setShowHuyetApModal(false);
+                    resetHuyetApForm();
                   }}
                   className="px-4 py-2 border border-gray-300 rounded-lg hover:bg-gray-50"
                 >
@@ -2361,13 +3249,480 @@ export default function BenhNhanDetailPage() {
                   type="submit"
                   className="flex items-center gap-2 px-4 py-2 bg-[#4A90E2] text-white rounded-lg hover:bg-[#4A90E2]/90 transition-colors text-sm font-semibold"
                 >
-                  Thêm
+                  {editingHuyetAp ? 'Cập nhật' : 'Thêm'}
                 </button>
               </div>
             </form>
           </div>
         </div>
       )}
+
+      {/* Modal: Nhip tim */}
+      {showNhipTimModal && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+          <div className="bg-white rounded-lg p-6 w-full max-w-2xl max-h-[90vh] overflow-y-auto">
+            <h2 className="text-2xl font-bold mb-4">{editingNhipTim ? 'Sửa nhịp tim' : 'Thêm nhịp tim'}</h2>
+            <form onSubmit={handleNhipTimSubmit} className="space-y-4">
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">Giá trị nhịp tim (bpm) *</label>
+                  <input
+                    type="number"
+                    required
+                    value={nhipTimForm.gia_tri_nhip_tim}
+                    onChange={(e) => setNhipTimForm({ ...nhipTimForm, gia_tri_nhip_tim: e.target.value })}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg"
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">Thời gian đo *</label>
+                  <input
+                    type="datetime-local"
+                    required
+                    value={nhipTimForm.thoi_gian_do}
+                    onChange={(e) => setNhipTimForm({ ...nhipTimForm, thoi_gian_do: e.target.value })}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg"
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">Tình trạng bệnh nhân khi đo</label>
+                  <select
+                    value={nhipTimForm.tinh_trang_benh_nhan_khi_do}
+                    onChange={(e) => setNhipTimForm({ ...nhipTimForm, tinh_trang_benh_nhan_khi_do: e.target.value })}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg"
+                  >
+                    <option value="">Chọn tình trạng</option>
+                    <option value="nghi_ngoi">Nghỉ ngơi</option>
+                    <option value="van_dong">Vận động</option>
+                    <option value="ngu">Ngủ</option>
+                    <option value="an">Ăn</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">Đánh giá <span className="text-xs text-gray-500">(Tự động tính)</span></label>
+                  <input
+                    type="text"
+                    value={editingNhipTim?.danh_gia_chi_tiet ? formatDanhGia(editingNhipTim.danh_gia_chi_tiet) : 'Sẽ được tính tự động'}
+                    readOnly
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg bg-gray-50 text-gray-600"
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">Mức độ <span className="text-xs text-gray-500">(Tự động tính)</span></label>
+                  <input
+                    type="text"
+                    value={nhipTimForm.muc_do ? formatDanhGia(nhipTimForm.muc_do) : 'Sẽ được tính tự động'}
+                    readOnly
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg bg-gray-50 text-gray-600"
+                  />
+                </div>
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">Nội dung cảnh báo</label>
+                <textarea
+                  value={nhipTimForm.noi_dung_canh_bao}
+                  onChange={(e) => setNhipTimForm({ ...nhipTimForm, noi_dung_canh_bao: e.target.value })}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg"
+                  rows="2"
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">Ghi chú</label>
+                <textarea
+                  value={nhipTimForm.ghi_chu}
+                  onChange={(e) => setNhipTimForm({ ...nhipTimForm, ghi_chu: e.target.value })}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg"
+                  rows="2"
+                />
+              </div>
+              <div className="flex justify-end space-x-3 pt-4">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowNhipTimModal(false);
+                    resetNhipTimForm();
+                  }}
+                  className="px-4 py-2 border border-gray-300 rounded-lg hover:bg-gray-50"
+                >
+                  Hủy
+                </button>
+                <button
+                  type="submit"
+                  className="flex items-center gap-2 px-4 py-2 bg-[#4A90E2] text-white rounded-lg hover:bg-[#4A90E2]/90 transition-colors text-sm font-semibold"
+                >
+                  {editingNhipTim ? 'Cập nhật' : 'Thêm'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Modal: Duong huyet */}
+      {showDuongHuyetModal && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+          <div className="bg-white rounded-lg p-6 w-full max-w-2xl max-h-[90vh] overflow-y-auto">
+            <h2 className="text-2xl font-bold mb-4">{editingDuongHuyet ? 'Sửa đường huyết' : 'Thêm đường huyết'}</h2>
+            <form onSubmit={handleDuongHuyetSubmit} className="space-y-4">
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">Giá trị đường huyết (mmol/L) *</label>
+                  <input
+                    type="number"
+                    step="0.1"
+                    required
+                    value={duongHuyetForm.gia_tri_duong_huyet}
+                    onChange={(e) => setDuongHuyetForm({ ...duongHuyetForm, gia_tri_duong_huyet: e.target.value })}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg"
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">Thời gian đo *</label>
+                  <input
+                    type="datetime-local"
+                    required
+                    value={duongHuyetForm.thoi_gian_do}
+                    onChange={(e) => setDuongHuyetForm({ ...duongHuyetForm, thoi_gian_do: e.target.value })}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg"
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">Thời điểm đo</label>
+                  <select
+                    value={duongHuyetForm.thoi_diem_do}
+                    onChange={(e) => setDuongHuyetForm({ ...duongHuyetForm, thoi_diem_do: e.target.value })}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg"
+                  >
+                    <option value="">Chọn thời điểm</option>
+                    <option value="sang">Sáng</option>
+                    <option value="trua">Trưa</option>
+                    <option value="toi">Tối</option>
+                    <option value="truoc_an">Trước ăn</option>
+                    <option value="sau_an">Sau ăn</option>
+                    <option value="truoc_ngu">Trước ngủ</option>
+                    <option value="khac">Khác</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">Đánh giá <span className="text-xs text-gray-500">(Tự động tính)</span></label>
+                  <input
+                    type="text"
+                    value={editingDuongHuyet?.danh_gia_chi_tiet ? formatDanhGia(editingDuongHuyet.danh_gia_chi_tiet) : 'Sẽ được tính tự động'}
+                    readOnly
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg bg-gray-50 text-gray-600"
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">Vị trí lấy mẫu</label>
+                  <select
+                    value={duongHuyetForm.vi_tri_lay_mau}
+                    onChange={(e) => setDuongHuyetForm({ ...duongHuyetForm, vi_tri_lay_mau: e.target.value })}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg"
+                  >
+                    <option value="">Chọn vị trí</option>
+                    <option value="ngon_tay">Ngón tay</option>
+                    <option value="canh_tay">Cánh tay</option>
+                    <option value="dui">Đùi</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">Mức độ</label>
+                  <select
+                    value={duongHuyetForm.muc_do}
+                    onChange={(e) => setDuongHuyetForm({ ...duongHuyetForm, muc_do: e.target.value })}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg"
+                  >
+                    <option value="">Chọn mức độ</option>
+                    <option value="binh_thuong">Bình thường</option>
+                    <option value="canh_bao">Cảnh báo</option>
+                    <option value="nguy_hiem">Nguy hiểm</option>
+                  </select>
+                </div>
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">Triệu chứng kèm theo</label>
+                <textarea
+                  value={duongHuyetForm.trieu_chung_kem_theo}
+                  onChange={(e) => setDuongHuyetForm({ ...duongHuyetForm, trieu_chung_kem_theo: e.target.value })}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg"
+                  rows="2"
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">Nội dung cảnh báo</label>
+                <textarea
+                  value={duongHuyetForm.noi_dung_canh_bao}
+                  onChange={(e) => setDuongHuyetForm({ ...duongHuyetForm, noi_dung_canh_bao: e.target.value })}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg"
+                  rows="2"
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">Ghi chú</label>
+                <textarea
+                  value={duongHuyetForm.ghi_chu}
+                  onChange={(e) => setDuongHuyetForm({ ...duongHuyetForm, ghi_chu: e.target.value })}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg"
+                  rows="2"
+                />
+              </div>
+              <div className="flex justify-end space-x-3 pt-4">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowDuongHuyetModal(false);
+                    resetDuongHuyetForm();
+                  }}
+                  className="px-4 py-2 border border-gray-300 rounded-lg hover:bg-gray-50"
+                >
+                  Hủy
+                </button>
+                <button
+                  type="submit"
+                  className="flex items-center gap-2 px-4 py-2 bg-[#4A90E2] text-white rounded-lg hover:bg-[#4A90E2]/90 transition-colors text-sm font-semibold"
+                >
+                  {editingDuongHuyet ? 'Cập nhật' : 'Thêm'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Modal: SpO2 */}
+      {showSpo2Modal && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+          <div className="bg-white rounded-lg p-6 w-full max-w-2xl max-h-[90vh] overflow-y-auto">
+            <h2 className="text-2xl font-bold mb-4">{editingSpo2 ? 'Sửa SpO2' : 'Thêm SpO2'}</h2>
+            <form onSubmit={handleSpo2Submit} className="space-y-4">
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">Giá trị SpO2 (%) *</label>
+                  <input
+                    type="number"
+                    required
+                    value={spo2Form.gia_tri_spo2}
+                    onChange={(e) => setSpo2Form({ ...spo2Form, gia_tri_spo2: e.target.value })}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg"
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">PI (Perfusion Index)</label>
+                  <input
+                    type="number"
+                    step="0.01"
+                    value={spo2Form.pi}
+                    onChange={(e) => setSpo2Form({ ...spo2Form, pi: e.target.value })}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg"
+                    placeholder="Chỉ số tưới máu"
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">Thời gian đo *</label>
+                  <input
+                    type="datetime-local"
+                    required
+                    value={spo2Form.thoi_gian_do}
+                    onChange={(e) => setSpo2Form({ ...spo2Form, thoi_gian_do: e.target.value })}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg"
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">Vị trí đo</label>
+                  <select
+                    value={spo2Form.vi_tri_do}
+                    onChange={(e) => setSpo2Form({ ...spo2Form, vi_tri_do: e.target.value })}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg"
+                  >
+                    <option value="">Chọn vị trí</option>
+                    <option value="ngon_tay_cai">Ngón tay cái</option>
+                    <option value="ngon_tay_tro">Ngón tay trỏ</option>
+                    <option value="ngon_tay_giua">Ngón tay giữa</option>
+                    <option value="ngon_tay_ut">Ngón tay út</option>
+                    <option value="ngon_chan">Ngón chân</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">Tình trạng hô hấp</label>
+                  <select
+                    value={spo2Form.tinh_trang_ho_hap}
+                    onChange={(e) => setSpo2Form({ ...spo2Form, tinh_trang_ho_hap: e.target.value })}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg"
+                  >
+                    <option value="">Chọn tình trạng</option>
+                    <option value="binh_thuong">Bình thường</option>
+                    <option value="kho_tho">Khó thở</option>
+                    <option value="tho_nhanh">Thở nhanh</option>
+                    <option value="tho_cham">Thở chậm</option>
+                    <option value="ngung_tho">Ngừng thở</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">Mức độ <span className="text-xs text-gray-500">(Tự động tính)</span></label>
+                  <input
+                    type="text"
+                    value={spo2Form.muc_do ? formatDanhGia(spo2Form.muc_do) : 'Sẽ được tính tự động'}
+                    readOnly
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg bg-gray-50 text-gray-600"
+                  />
+                </div>
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">Nội dung cảnh báo</label>
+                <textarea
+                  value={spo2Form.noi_dung_canh_bao}
+                  onChange={(e) => setSpo2Form({ ...spo2Form, noi_dung_canh_bao: e.target.value })}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg"
+                  rows="2"
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">Ghi chú</label>
+                <textarea
+                  value={spo2Form.ghi_chu}
+                  onChange={(e) => setSpo2Form({ ...spo2Form, ghi_chu: e.target.value })}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg"
+                  rows="2"
+                />
+              </div>
+              <div className="flex justify-end space-x-3 pt-4">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowSpo2Modal(false);
+                    resetSpo2Form();
+                  }}
+                  className="px-4 py-2 border border-gray-300 rounded-lg hover:bg-gray-50"
+                >
+                  Hủy
+                </button>
+                <button
+                  type="submit"
+                  className="flex items-center gap-2 px-4 py-2 bg-[#4A90E2] text-white rounded-lg hover:bg-[#4A90E2]/90 transition-colors text-sm font-semibold"
+                >
+                  {editingSpo2 ? 'Cập nhật' : 'Thêm'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Modal: Nhiet do */}
+      {showNhietDoModal && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+          <div className="bg-white rounded-lg p-6 w-full max-w-2xl max-h-[90vh] overflow-y-auto">
+            <h2 className="text-2xl font-bold mb-4">{editingNhietDo ? 'Sửa nhiệt độ' : 'Thêm nhiệt độ'}</h2>
+            <form onSubmit={handleNhietDoSubmit} className="space-y-4">
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">Giá trị nhiệt độ (°C) *</label>
+                  <input
+                    type="number"
+                    step="0.1"
+                    required
+                    value={nhietDoForm.gia_tri_nhiet_do}
+                    onChange={(e) => setNhietDoForm({ ...nhietDoForm, gia_tri_nhiet_do: e.target.value })}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg"
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">Thời gian đo *</label>
+                  <input
+                    type="datetime-local"
+                    required
+                    value={nhietDoForm.thoi_gian_do}
+                    onChange={(e) => setNhietDoForm({ ...nhietDoForm, thoi_gian_do: e.target.value })}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg"
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">Đánh giá <span className="text-xs text-gray-500">(Tự động tính)</span></label>
+                  <input
+                    type="text"
+                    value={editingNhietDo?.danh_gia_chi_tiet ? formatDanhGia(editingNhietDo.danh_gia_chi_tiet) : 'Sẽ được tính tự động'}
+                    readOnly
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg bg-gray-50 text-gray-600"
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">Vị trí đo</label>
+                  <select
+                    value={nhietDoForm.vi_tri_do}
+                    onChange={(e) => setNhietDoForm({ ...nhietDoForm, vi_tri_do: e.target.value })}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg"
+                  >
+                    <option value="">Chọn vị trí</option>
+                    <option value="tran">Trán</option>
+                    <option value="nach">Nách</option>
+                    <option value="mieng">Miệng</option>
+                    <option value="tai">Tai</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">Tình trạng lúc đo</label>
+                  <select
+                    value={nhietDoForm.tinh_trang_luc_do}
+                    onChange={(e) => setNhietDoForm({ ...nhietDoForm, tinh_trang_luc_do: e.target.value })}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg"
+                  >
+                    <option value="">Chọn tình trạng</option>
+                    <option value="nghi_ngoi">Nghỉ ngơi</option>
+                    <option value="van_dong">Vận động</option>
+                    <option value="sau_an">Sau ăn</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">Mức độ <span className="text-xs text-gray-500">(Tự động tính)</span></label>
+                  <input
+                    type="text"
+                    value={nhietDoForm.muc_do ? formatDanhGia(nhietDoForm.muc_do) : 'Sẽ được tính tự động'}
+                    readOnly
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg bg-gray-50 text-gray-600"
+                  />
+                </div>
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">Nội dung cảnh báo</label>
+                <textarea
+                  value={nhietDoForm.noi_dung_canh_bao}
+                  onChange={(e) => setNhietDoForm({ ...nhietDoForm, noi_dung_canh_bao: e.target.value })}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg"
+                  rows="2"
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">Ghi chú</label>
+                <textarea
+                  value={nhietDoForm.ghi_chu}
+                  onChange={(e) => setNhietDoForm({ ...nhietDoForm, ghi_chu: e.target.value })}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg"
+                  rows="2"
+                />
+              </div>
+              <div className="flex justify-end space-x-3 pt-4">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowNhietDoModal(false);
+                    resetNhietDoForm();
+                  }}
+                  className="px-4 py-2 border border-gray-300 rounded-lg hover:bg-gray-50"
+                >
+                  Hủy
+                </button>
+                <button
+                  type="submit"
+                  className="flex items-center gap-2 px-4 py-2 bg-[#4A90E2] text-white rounded-lg hover:bg-[#4A90E2]/90 transition-colors text-sm font-semibold"
+                >
+                  {editingNhietDo ? 'Cập nhật' : 'Thêm'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
 
       {/* Modal: Don thuoc */}
       {showThuocModal && (
@@ -2490,80 +3845,6 @@ export default function BenhNhanDetailPage() {
         </div>
       )}
 
-      {/* Modal: Thuc don */}
-      {showThucDonModal && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-          <div className="bg-white rounded-lg p-6 w-full max-w-2xl max-h-[90vh] overflow-y-auto">
-            <h2 className="text-2xl font-bold mb-4">Tạo thực đơn mới</h2>
-            <form onSubmit={handleThucDonSubmit} className="space-y-4">
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Ngày *</label>
-                <input
-                  type="date"
-                  required
-                  value={thucDonForm.ngay}
-                  onChange={(e) => setThucDonForm({ ...thucDonForm, ngay: e.target.value })}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg"
-                />
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Bữa sáng</label>
-                <textarea
-                  value={thucDonForm.bua_sang}
-                  onChange={(e) => setThucDonForm({ ...thucDonForm, bua_sang: e.target.value })}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg"
-                  rows="2"
-                />
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Bữa trưa</label>
-                <textarea
-                  value={thucDonForm.bua_trua}
-                  onChange={(e) => setThucDonForm({ ...thucDonForm, bua_trua: e.target.value })}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg"
-                  rows="2"
-                />
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Bữa tối</label>
-                <textarea
-                  value={thucDonForm.bua_toi}
-                  onChange={(e) => setThucDonForm({ ...thucDonForm, bua_toi: e.target.value })}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg"
-                  rows="2"
-                />
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Tổng calo (kcal)</label>
-                <input
-                  type="number"
-                  value={thucDonForm.tong_calo}
-                  onChange={(e) => setThucDonForm({ ...thucDonForm, tong_calo: e.target.value })}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg"
-                />
-              </div>
-              <div className="flex justify-end space-x-3 pt-4">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setShowThucDonModal(false);
-                    resetThucDonForm();
-                  }}
-                  className="px-4 py-2 border border-gray-300 rounded-lg hover:bg-gray-50"
-                >
-                  Hủy
-                </button>
-                <button
-                  type="submit"
-                  className="flex items-center gap-2 px-4 py-2 bg-[#4A90E2] text-white rounded-lg hover:bg-[#4A90E2]/90 transition-colors text-sm font-semibold"
-                >
-                  Tạo
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
 
       {/* Modal: Cong viec */}
       {showCongViecModal && (
@@ -2744,6 +4025,19 @@ export default function BenhNhanDetailPage() {
             <form onSubmit={handleDoDungSubmit} className="space-y-4">
               <div className="grid grid-cols-2 gap-4">
                 <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">Phân loại</label>
+                  <select
+                    value={doDungForm.id_phan_loai}
+                    onChange={(e) => setDoDungForm({ ...doDungForm, id_phan_loai: e.target.value })}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg"
+                  >
+                    <option value="">Chọn phân loại (tùy chọn)</option>
+                    {phanLoaiDoDungs.map((pl) => (
+                      <option key={pl.id} value={pl.id}>{pl.ten_loai}</option>
+                    ))}
+                  </select>
+                </div>
+                <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">Tên vật dụng *</label>
                   <input
                     type="text"
@@ -2815,6 +4109,14 @@ export default function BenhNhanDetailPage() {
             <h2 className="text-2xl font-bold mb-4">
               {phong ? 'Sửa phòng' : 'Phân phòng'}
             </h2>
+            {benhNhan?.tinh_trang_hien_tai === 'Đã xuất viện' ? (
+              <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-4 mb-4">
+                <p className="text-sm text-yellow-800">
+                  <span className="material-symbols-outlined text-base align-middle mr-2" style={{ fontVariationSettings: "'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24" }}>warning</span>
+                  Bệnh nhân đã xuất viện, không thể phân phòng hoặc đổi phòng
+                </p>
+              </div>
+            ) : null}
             <form onSubmit={handlePhongSubmit} className="space-y-4">
               {/* Chọn từ dropdown hoặc nhập tay */}
               <div className="border-b border-gray-200 pb-4 mb-4">
@@ -2826,6 +4128,7 @@ export default function BenhNhanDetailPage() {
                       value={selectedPhanKhu}
                       onChange={(e) => handlePhanKhuChange(e.target.value)}
                       className="w-full px-3 py-2 border border-gray-300 rounded-lg"
+                      disabled={benhNhan?.tinh_trang_hien_tai === 'Đã xuất viện'}
                     >
                       <option value="">Chọn phân khu</option>
                       {phanKhus.map((pk) => (
@@ -2839,7 +4142,7 @@ export default function BenhNhanDetailPage() {
                       value={selectedPhong || ''}
                       onChange={(e) => handlePhongChange(e.target.value)}
                       className="w-full px-3 py-2 border border-gray-300 rounded-lg"
-                      disabled={!selectedPhanKhu}
+                      disabled={!selectedPhanKhu || benhNhan?.tinh_trang_hien_tai === 'Đã xuất viện'}
                     >
                       <option value="">Chọn phòng</option>
                       {phongs.map((p) => {
@@ -2938,6 +4241,7 @@ export default function BenhNhanDetailPage() {
                     onChange={(e) => setPhongForm({ ...phongForm, khu: e.target.value })}
                     className="w-full px-3 py-2 border border-gray-300 rounded-lg"
                     placeholder="VD: A, B, C..."
+                    disabled={benhNhan?.tinh_trang_hien_tai === 'Đã xuất viện'}
                   />
                 </div>
                 <div>
@@ -2948,6 +4252,7 @@ export default function BenhNhanDetailPage() {
                     onChange={(e) => setPhongForm({ ...phongForm, phong: e.target.value })}
                     className="w-full px-3 py-2 border border-gray-300 rounded-lg"
                     placeholder="VD: 101, 102..."
+                    disabled={benhNhan?.tinh_trang_hien_tai === 'Đã xuất viện'}
                   />
                 </div>
                 <div>
@@ -2958,6 +4263,7 @@ export default function BenhNhanDetailPage() {
                     onChange={(e) => setPhongForm({ ...phongForm, giuong: e.target.value })}
                     className="w-full px-3 py-2 border border-gray-300 rounded-lg"
                     placeholder="VD: 1, 2..."
+                    disabled={benhNhan?.tinh_trang_hien_tai === 'Đã xuất viện'}
                   />
                 </div>
               </div>
@@ -2981,7 +4287,8 @@ export default function BenhNhanDetailPage() {
                 </button>
                 <button
                   type="submit"
-                  className="flex items-center gap-2 px-4 py-2 bg-[#4A90E2] text-white rounded-lg hover:bg-[#4A90E2]/90 transition-colors text-sm font-semibold"
+                  className="flex items-center gap-2 px-4 py-2 bg-[#4A90E2] text-white rounded-lg hover:bg-[#4A90E2]/90 transition-colors text-sm font-semibold disabled:opacity-50 disabled:cursor-not-allowed"
+                  disabled={benhNhan?.tinh_trang_hien_tai === 'Đã xuất viện'}
                 >
                   {phong ? 'Cập nhật' : 'Phân phòng'}
                 </button>

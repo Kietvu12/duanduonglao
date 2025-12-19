@@ -1,23 +1,28 @@
-import bed1 from "../assets/Bed1.png";
-import bed2 from "../assets/Bed2.png";
+import { useState, useEffect } from 'react';
+import { loaiPhongAPI } from '../services/api';
+import { normalizeImageUrl } from '../utils/imageUtils';
 
 const AmenitySession2 = ({ onRoomClick }) => {
-  const rooms = [
-    {
-      id: 1,
-      image: bed1,
-      title: "Phòng Riêng",
-      description:
-        "Không gian yên tĩnh và riêng tư, được bố trí tiện nghi để mang đến sự thoải mái tối đa cho cư dân. Mỗi phòng đều có giường tiêu chuẩn y tế, tủ đồ cá nhân, hệ thống chuông gọi khẩn và ánh sáng dễ chịu, giúp người cao tuổi nghỉ ngơi an toàn và thư thái.",
-    },
-    {
-      id: 2,
-      image: bed2,
-      title: "Phòng Bán Riêng",
-      description:
-        "Lựa chọn lý tưởng cho những cư dân thích sự kết nối và đồng hành. Phòng được chia thành các khu vực riêng biệt, đảm bảo sự riêng tư nhưng vẫn tạo điều kiện sinh hoạt thân thiện và ấm áp. Không gian rộng rãi, sạch sẽ và được chăm sóc hằng ngày.",
-    },
-  ];
+  const [loaiPhongs, setLoaiPhongs] = useState([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    loadLoaiPhongs();
+  }, []);
+
+  const loadLoaiPhongs = async () => {
+    try {
+      setLoading(true);
+      const response = await loaiPhongAPI.getAll();
+      if (response.success) {
+        setLoaiPhongs(response.data || []);
+      }
+    } catch (error) {
+      console.error('Error loading loai phong:', error);
+    } finally {
+      setLoading(false);
+    }
+  };
 
   return (
     <section className="w-full bg-white py-16 md:py-24">
@@ -28,37 +33,66 @@ const AmenitySession2 = ({ onRoomClick }) => {
         </h2>
 
         {/* Cards Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 md:gap-8">
-          {rooms.map((room) => (
-            <div
-              key={room.id}
-              className="bg-white rounded-lg overflow-hidden shadow-md hover:shadow-lg transition-shadow duration-300 flex flex-col cursor-pointer"
-              onClick={() => onRoomClick && onRoomClick(room)}
-            >
-              {/* Image */}
-              <div className="w-full h-64 md:h-72 lg:h-80 overflow-hidden">
-                <img
-                  src={room.image}
-                  alt={room.title}
-                  className="w-full h-full object-cover"
-                />
-              </div>
+        {loading ? (
+          <div className="text-center py-12">
+            <p className="text-gray-600">Đang tải...</p>
+          </div>
+        ) : loaiPhongs.length === 0 ? (
+          <div className="text-center py-12">
+            <p className="text-gray-600">Chưa có loại phòng nào</p>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 md:gap-8">
+            {loaiPhongs.map((loaiPhong) => (
+              <div
+                key={loaiPhong.id}
+                className="bg-white rounded-lg overflow-hidden shadow-md hover:shadow-lg transition-shadow duration-300 flex flex-col cursor-pointer"
+                onClick={() => onRoomClick && onRoomClick(loaiPhong)}
+              >
+                {/* Image */}
+                <div className="w-full h-64 md:h-72 lg:h-80 overflow-hidden bg-gray-100">
+                  {loaiPhong.anh_mau ? (
+                    <img
+                      src={normalizeImageUrl(loaiPhong.anh_mau)}
+                      alt="Ảnh mẫu phòng"
+                      className="w-full h-full object-cover"
+                      onError={(e) => {
+                        console.error('Error loading image:', loaiPhong.anh_mau);
+                        e.target.style.display = 'none';
+                        const nextSibling = e.target.nextElementSibling;
+                        if (nextSibling && nextSibling.style) {
+                          nextSibling.style.display = 'flex';
+                        }
+                      }}
+                    />
+                  ) : null}
+                  {!loaiPhong.anh_mau && (
+                    <div className="w-full h-full flex items-center justify-center text-gray-400">
+                      <svg className="w-16 h-16" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                      </svg>
+                    </div>
+                  )}
+                </div>
 
-              {/* Content */}
-              <div className="p-6 flex-1">
-                {/* Title */}
-                <h3 className="text-xl md:text-2xl font-raleway-bold text-gray-800 mb-3">
-                  {room.title}
-                </h3>
+                {/* Content */}
+                <div className="p-6 flex-1">
+                  {/* Title */}
+                  <h3 className="text-xl md:text-2xl font-raleway-bold text-gray-800 mb-3">
+                    {loaiPhong.ten || `Loại phòng #${loaiPhong.id}`}
+                  </h3>
 
-                {/* Description */}
-                <p className="text-sm md:text-base text-gray-600 font-raleway-regular leading-relaxed">
-                  {room.description}
-                </p>
+                  {/* Description */}
+                  {loaiPhong.mo_ta && (
+                    <p className="text-sm md:text-base text-gray-600 font-raleway-regular leading-relaxed">
+                      {loaiPhong.mo_ta}
+                    </p>
+                  )}
+                </div>
               </div>
-            </div>
-          ))}
-        </div>
+            ))}
+          </div>
+        )}
       </div>
     </section>
   );

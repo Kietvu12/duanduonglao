@@ -1,9 +1,12 @@
 import pool from '../config/database.js';
+import { buildLimitOffsetClause, sanitizeLimit } from '../utils/queryHelpers.js';
 
 export const getAllCongViec = async (req, res, next) => {
   try {
     const { page = 1, limit = 10, id_dieu_duong, id_benh_nhan, trang_thai, muc_uu_tien } = req.query;
-    const offset = (page - 1) * limit;
+    const safePage = Math.max(1, Math.floor(Number(page) || 1));
+    const limitValue = sanitizeLimit(limit, 10);
+    const offset = (safePage - 1) * limitValue;
 
     let query = `
       SELECT cv.*, 
@@ -38,8 +41,8 @@ export const getAllCongViec = async (req, res, next) => {
       params.push(muc_uu_tien);
     }
 
-    query += ' ORDER BY cv.thoi_gian_du_kien DESC LIMIT ? OFFSET ?';
-    params.push(parseInt(limit), offset);
+    query += ' ORDER BY cv.thoi_gian_du_kien DESC';
+    query += buildLimitOffsetClause(limitValue, offset);
 
     const [congViecs] = await pool.execute(query, params);
 

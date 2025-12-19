@@ -1,4 +1,4 @@
-const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://192.168.1.180:3000/api';
+const API_BASE_URL = import.meta.env.VITE_API_URL || 'https://vietdemo.com/api_quanlyduonglao/api';
 
 // Helper function to get auth token
 const getToken = () => {
@@ -9,29 +9,50 @@ const getToken = () => {
 const apiCall = async (endpoint, options = {}) => {
   const token = getToken();
   const headers = {
-    'Content-Type': 'application/json',
     ...options.headers,
   };
+
+  // Don't set Content-Type for FormData, let browser set it with boundary
+  if (!(options.body instanceof FormData)) {
+    headers['Content-Type'] = 'application/json';
+  }
 
   if (token) {
     headers.Authorization = `Bearer ${token}`;
   }
 
   try {
+    console.log('=== apiCall START ===');
+    console.log('apiCall - Endpoint:', endpoint);
+    console.log('apiCall - Full URL:', `${API_BASE_URL}${endpoint}`);
+    console.log('apiCall - Options:', options);
+    console.log('apiCall - Headers:', headers);
+    
     const response = await fetch(`${API_BASE_URL}${endpoint}`, {
       ...options,
       headers,
     });
 
+    console.log('apiCall - Response status:', response.status);
+    console.log('apiCall - Response ok:', response.ok);
+    console.log('apiCall - Response URL:', response.url);
+
     const data = await response.json();
+    console.log('apiCall - Response data:', data);
+    console.log('=== apiCall END ===');
 
     if (!response.ok) {
+      console.error('apiCall - Response not ok:', data);
       throw new Error(data.message || 'Có lỗi xảy ra');
     }
 
     return data;
   } catch (error) {
     console.error('API Error:', error);
+    console.error('API Error details:', {
+      message: error.message,
+      stack: error.stack
+    });
     throw error;
   }
 };
@@ -75,19 +96,84 @@ export const benhNhanAPI = {
   delete: (id) => apiCall(`/benh-nhan/${id}`, {
     method: 'DELETE',
   }),
-  getChiSoSinhTon: (id, params = {}) => {
+  // Huyet ap
+  getHuyetAp: (id, params = {}) => {
     const queryString = new URLSearchParams(params).toString();
-    return apiCall(`/benh-nhan/${id}/chi-so-sinh-ton?${queryString}`);
+    return apiCall(`/benh-nhan/${id}/huyet-ap?${queryString}`);
   },
-  createChiSoSinhTon: (id, data) => apiCall(`/benh-nhan/${id}/chi-so-sinh-ton`, {
+  createHuyetAp: (id, data) => apiCall(`/benh-nhan/${id}/huyet-ap`, {
     method: 'POST',
     body: JSON.stringify(data),
   }),
-  updateChiSoSinhTon: (id, chiSoId, data) => apiCall(`/benh-nhan/${id}/chi-so-sinh-ton/${chiSoId}`, {
+  updateHuyetAp: (id, huyetApId, data) => apiCall(`/benh-nhan/${id}/huyet-ap/${huyetApId}`, {
     method: 'PUT',
     body: JSON.stringify(data),
   }),
-  deleteChiSoSinhTon: (id, chiSoId) => apiCall(`/benh-nhan/${id}/chi-so-sinh-ton/${chiSoId}`, {
+  deleteHuyetAp: (id, huyetApId) => apiCall(`/benh-nhan/${id}/huyet-ap/${huyetApId}`, {
+    method: 'DELETE',
+  }),
+  // Nhip tim
+  getNhipTim: (id, params = {}) => {
+    const queryString = new URLSearchParams(params).toString();
+    return apiCall(`/benh-nhan/${id}/nhip-tim?${queryString}`);
+  },
+  createNhipTim: (id, data) => apiCall(`/benh-nhan/${id}/nhip-tim`, {
+    method: 'POST',
+    body: JSON.stringify(data),
+  }),
+  updateNhipTim: (id, nhipTimId, data) => apiCall(`/benh-nhan/${id}/nhip-tim/${nhipTimId}`, {
+    method: 'PUT',
+    body: JSON.stringify(data),
+  }),
+  deleteNhipTim: (id, nhipTimId) => apiCall(`/benh-nhan/${id}/nhip-tim/${nhipTimId}`, {
+    method: 'DELETE',
+  }),
+  // Duong huyet
+  getDuongHuyet: (id, params = {}) => {
+    const queryString = new URLSearchParams(params).toString();
+    return apiCall(`/benh-nhan/${id}/duong-huyet?${queryString}`);
+  },
+  createDuongHuyet: (id, data) => apiCall(`/benh-nhan/${id}/duong-huyet`, {
+    method: 'POST',
+    body: JSON.stringify(data),
+  }),
+  updateDuongHuyet: (id, duongHuyetId, data) => apiCall(`/benh-nhan/${id}/duong-huyet/${duongHuyetId}`, {
+    method: 'PUT',
+    body: JSON.stringify(data),
+  }),
+  deleteDuongHuyet: (id, duongHuyetId) => apiCall(`/benh-nhan/${id}/duong-huyet/${duongHuyetId}`, {
+    method: 'DELETE',
+  }),
+  // SpO2
+  getSpo2: (id, params = {}) => {
+    const queryString = new URLSearchParams(params).toString();
+    return apiCall(`/benh-nhan/${id}/spo2?${queryString}`);
+  },
+  createSpo2: (id, data) => apiCall(`/benh-nhan/${id}/spo2`, {
+    method: 'POST',
+    body: JSON.stringify(data),
+  }),
+  updateSpo2: (id, spo2Id, data) => apiCall(`/benh-nhan/${id}/spo2/${spo2Id}`, {
+    method: 'PUT',
+    body: JSON.stringify(data),
+  }),
+  deleteSpo2: (id, spo2Id) => apiCall(`/benh-nhan/${id}/spo2/${spo2Id}`, {
+    method: 'DELETE',
+  }),
+  // Nhiet do
+  getNhietDo: (id, params = {}) => {
+    const queryString = new URLSearchParams(params).toString();
+    return apiCall(`/benh-nhan/${id}/nhiet-do?${queryString}`);
+  },
+  createNhietDo: (id, data) => apiCall(`/benh-nhan/${id}/nhiet-do`, {
+    method: 'POST',
+    body: JSON.stringify(data),
+  }),
+  updateNhietDo: (id, nhietDoId, data) => apiCall(`/benh-nhan/${id}/nhiet-do/${nhietDoId}`, {
+    method: 'PUT',
+    body: JSON.stringify(data),
+  }),
+  deleteNhietDo: (id, nhietDoId) => apiCall(`/benh-nhan/${id}/nhiet-do/${nhietDoId}`, {
     method: 'DELETE',
   }),
   // Hoạt động sinh hoạt
@@ -167,6 +253,19 @@ export const benhNhanAPI = {
   deleteHoSoYTe: (id) => apiCall(`/benh-nhan/${id}/ho-so-y-te`, {
     method: 'DELETE',
   }),
+  // Quản lý bệnh nhân cho điều dưỡng
+  getBenhNhanByDieuDuong: (idDieuDuong, params = {}) => {
+    const queryString = new URLSearchParams(params).toString();
+    return apiCall(`/benh-nhan/dieu-duong/${idDieuDuong}?${queryString}`);
+  },
+  assignBenhNhanToDieuDuong: (data) => apiCall('/benh-nhan/dieu-duong/assign', {
+    method: 'POST',
+    body: JSON.stringify(data),
+  }),
+  removeBenhNhanFromDieuDuong: (idQuanLy, data = {}) => apiCall(`/benh-nhan/dieu-duong/remove/${idQuanLy}`, {
+    method: 'PUT',
+    body: JSON.stringify(data),
+  }),
 };
 
 // Nhân viên APIs
@@ -207,6 +306,32 @@ export const nhanVienAPI = {
     method: 'POST',
     body: JSON.stringify(data),
   }),
+  // Media hồ sơ nhân viên
+  getMediaHoSo: (params = {}) => {
+    const queryString = new URLSearchParams(params).toString();
+    return apiCall(`/nhan-vien/media-ho-so?${queryString}`);
+  },
+  getMediaHoSoById: (id) => apiCall(`/nhan-vien/media-ho-so/${id}`),
+  uploadMediaHoSo: (file) => {
+    const formData = new FormData();
+    formData.append('file', file);
+    return apiCall('/nhan-vien/media-ho-so/upload', {
+      method: 'POST',
+      body: formData,
+      headers: {} // Let browser set Content-Type with boundary
+    });
+  },
+  createMediaHoSo: (data) => apiCall('/nhan-vien/media-ho-so', {
+    method: 'POST',
+    body: JSON.stringify(data),
+  }),
+  updateMediaHoSo: (id, data) => apiCall(`/nhan-vien/media-ho-so/${id}`, {
+    method: 'PUT',
+    body: JSON.stringify(data),
+  }),
+  deleteMediaHoSo: (id) => apiCall(`/nhan-vien/media-ho-so/${id}`, {
+    method: 'DELETE',
+  }),
 };
 
 // Lịch khám APIs
@@ -235,6 +360,28 @@ export const lichKhamAPI = {
     method: 'PUT',
     body: JSON.stringify(data),
   }),
+};
+
+// Lịch hẹn tư vấn APIs (Public - không cần auth)
+export const lichHenTuVanAPI = {
+  create: (data) => {
+    // Public endpoint - không gửi token
+    const headers = {
+      'Content-Type': 'application/json',
+    };
+    
+    return fetch(`${API_BASE_URL}/lich-kham/tu-van`, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify(data),
+    }).then(async (response) => {
+      const data = await response.json();
+      if (!response.ok) {
+        throw new Error(data.message || 'Có lỗi xảy ra');
+      }
+      return data;
+    });
+  },
 };
 
 // Lịch thăm bệnh APIs
@@ -282,6 +429,23 @@ export const benhNhanDichVuAPI = {
   }),
 };
 
+// Loại dịch vụ APIs
+export const loaiDichVuAPI = {
+  getAll: () => apiCall('/loai-dich-vu'),
+  getById: (id) => apiCall(`/loai-dich-vu/${id}`),
+  create: (data) => apiCall('/loai-dich-vu', {
+    method: 'POST',
+    body: JSON.stringify(data),
+  }),
+  update: (id, data) => apiCall(`/loai-dich-vu/${id}`, {
+    method: 'PUT',
+    body: JSON.stringify(data),
+  }),
+  delete: (id) => apiCall(`/loai-dich-vu/${id}`, {
+    method: 'DELETE',
+  }),
+};
+
 export const dichVuAPI = {
   getAll: (params = {}) => {
     const queryString = new URLSearchParams(params).toString();
@@ -297,6 +461,50 @@ export const dichVuAPI = {
     body: JSON.stringify(data),
   }),
   delete: (id) => apiCall(`/dich-vu/${id}`, {
+    method: 'DELETE',
+  }),
+};
+
+// Bài viết dịch vụ APIs
+export const baiVietDichVuAPI = {
+  getAll: (params = {}) => {
+    const queryString = new URLSearchParams(params).toString();
+    return apiCall(`/bai-viet-dich-vu?${queryString}`);
+  },
+  getById: (id) => apiCall(`/bai-viet-dich-vu/${id}`),
+  create: (data) => apiCall('/bai-viet-dich-vu', {
+    method: 'POST',
+    body: JSON.stringify(data),
+  }),
+  update: (id, data) => apiCall(`/bai-viet-dich-vu/${id}`, {
+    method: 'PUT',
+    body: JSON.stringify(data),
+  }),
+  delete: (id) => apiCall(`/bai-viet-dich-vu/${id}`, {
+    method: 'DELETE',
+  }),
+  // Media
+  addMedia: (data) => apiCall('/bai-viet-dich-vu/media', {
+    method: 'POST',
+    body: JSON.stringify(data),
+  }),
+  deleteMedia: (id) => apiCall(`/bai-viet-dich-vu/media/${id}`, {
+    method: 'DELETE',
+  }),
+  // Comments
+  getBinhLuan: (params = {}) => {
+    const queryString = new URLSearchParams(params).toString();
+    return apiCall(`/bai-viet-dich-vu/binh-luan/all?${queryString}`);
+  },
+  createBinhLuan: (data) => apiCall('/bai-viet-dich-vu/binh-luan', {
+    method: 'POST',
+    body: JSON.stringify(data),
+  }),
+  duyetBinhLuan: (id, duyet) => apiCall(`/bai-viet-dich-vu/binh-luan/${id}/duyet`, {
+    method: 'PUT',
+    body: JSON.stringify({ duyet }),
+  }),
+  deleteBinhLuan: (id) => apiCall(`/bai-viet-dich-vu/binh-luan/${id}`, {
     method: 'DELETE',
   }),
 };
@@ -380,6 +588,30 @@ export const baiVietAPI = {
   }),
 };
 
+// Tài khoản APIs (chỉ super_admin)
+export const taiKhoanAPI = {
+  getAll: (params = {}) => {
+    const queryString = new URLSearchParams(params).toString();
+    return apiCall(`/tai-khoan?${queryString}`);
+  },
+  getById: (id) => apiCall(`/tai-khoan/${id}`),
+  create: (data) => apiCall('/tai-khoan', {
+    method: 'POST',
+    body: JSON.stringify(data),
+  }),
+  update: (id, data) => apiCall(`/tai-khoan/${id}`, {
+    method: 'PUT',
+    body: JSON.stringify(data),
+  }),
+  resetPassword: (id, mat_khau_moi) => apiCall(`/tai-khoan/${id}/reset-password`, {
+    method: 'PUT',
+    body: JSON.stringify({ mat_khau_moi }),
+  }),
+  delete: (id) => apiCall(`/tai-khoan/${id}`, {
+    method: 'DELETE',
+  }),
+};
+
 // Upload APIs
 export const uploadAPI = {
   uploadMedia: async (file) => {
@@ -450,9 +682,23 @@ export const tuyenDungAPI = {
     const queryString = new URLSearchParams(params).toString();
     return apiCall(`/tuyen-dung/ho-so-ung-tuyen?${queryString}`);
   },
+  createHoSoUngTuyen: (formData) => apiCall('/tuyen-dung/ho-so-ung-tuyen', {
+    method: 'POST',
+    body: formData,
+    isFormData: true,
+  }),
   updateHoSoUngTuyen: (id, data) => apiCall(`/tuyen-dung/ho-so-ung-tuyen/${id}`, {
     method: 'PUT',
     body: JSON.stringify(data),
+  }),
+  getMediaTinTuyenDung: (id) => apiCall(`/tuyen-dung/tin-tuyen-dung/${id}/media`),
+  addMediaTinTuyenDung: (id, formData) => apiCall(`/tuyen-dung/tin-tuyen-dung/${id}/media`, {
+    method: 'POST',
+    body: formData,
+    isFormData: true,
+  }),
+  deleteMediaTinTuyenDung: (id, mediaId) => apiCall(`/tuyen-dung/tin-tuyen-dung/${id}/media/${mediaId}`, {
+    method: 'DELETE',
   }),
 };
 
@@ -529,9 +775,14 @@ export const phanKhuAPI = {
 
 // Phòng mới APIs (quản lý phòng với 3 ảnh)
 export const phongNewAPI = {
-  getAll: (params = {}) => {
+  getAll: (params = {}, usePublic = false) => {
     const queryString = new URLSearchParams(params).toString();
-    return apiCall(`/phong-moi?${queryString}`);
+    const endpoint = usePublic ? `/phong-moi/public?${queryString}` : `/phong-moi?${queryString}`;
+    console.log('phongNewAPI.getAll - params:', params);
+    console.log('phongNewAPI.getAll - usePublic:', usePublic);
+    console.log('phongNewAPI.getAll - endpoint:', endpoint);
+    console.log('phongNewAPI.getAll - full URL:', `${API_BASE_URL}${endpoint}`);
+    return apiCall(endpoint);
   },
   getById: (id) => apiCall(`/phong-moi/${id}`),
   create: (data) => apiCall('/phong-moi', {
@@ -543,6 +794,65 @@ export const phongNewAPI = {
     body: JSON.stringify(data),
   }),
   delete: (id) => apiCall(`/phong-moi/${id}`, {
+    method: 'DELETE',
+  }),
+};
+
+// Loại phòng API
+export const loaiPhongAPI = {
+  getAll: () => apiCall('/loai-phong'),
+  getById: (id) => apiCall(`/loai-phong/${id}`),
+  create: (data) => apiCall('/loai-phong', {
+    method: 'POST',
+    body: JSON.stringify(data),
+  }),
+  update: (id, data) => apiCall(`/loai-phong/${id}`, {
+    method: 'PUT',
+    body: JSON.stringify(data),
+  }),
+  delete: (id) => apiCall(`/loai-phong/${id}`, {
+    method: 'DELETE',
+  }),
+};
+
+// Bài viết phòng API
+export const baiVietPhongAPI = {
+  getAll: (params) => {
+    const queryString = new URLSearchParams(params).toString();
+    return apiCall(`/bai-viet-phong${queryString ? `?${queryString}` : ''}`);
+  },
+  getById: (id) => apiCall(`/bai-viet-phong/${id}`),
+  create: (data) => apiCall('/bai-viet-phong', {
+    method: 'POST',
+    body: JSON.stringify(data),
+  }),
+  update: (id, data) => apiCall(`/bai-viet-phong/${id}`, {
+    method: 'PUT',
+    body: JSON.stringify(data),
+  }),
+  delete: (id) => apiCall(`/bai-viet-phong/${id}`, {
+    method: 'DELETE',
+  }),
+  addMedia: (data) => apiCall('/bai-viet-phong/media', {
+    method: 'POST',
+    body: JSON.stringify(data),
+  }),
+  deleteMedia: (id) => apiCall(`/bai-viet-phong/media/${id}`, {
+    method: 'DELETE',
+  }),
+  getBinhLuan: (params) => {
+    const queryString = new URLSearchParams(params).toString();
+    return apiCall(`/bai-viet-phong/binh-luan/all${queryString ? `?${queryString}` : ''}`);
+  },
+  createBinhLuan: (data) => apiCall('/bai-viet-phong/binh-luan', {
+    method: 'POST',
+    body: JSON.stringify(data),
+  }),
+  duyetBinhLuan: (id, duyet) => apiCall(`/bai-viet-phong/binh-luan/${id}/duyet`, {
+    method: 'PUT',
+    body: JSON.stringify({ duyet }),
+  }),
+  deleteBinhLuan: (id) => apiCall(`/bai-viet-phong/binh-luan/${id}`, {
     method: 'DELETE',
   }),
 };
@@ -587,39 +897,26 @@ export const doDungAPI = {
   }),
 };
 
-// Dinh dưỡng APIs
-export const dinhDuongAPI = {
-  getThucDon: (params = {}) => {
+// Phân loại vật dụng APIs
+export const phanLoaiDoDungAPI = {
+  getAll: (params = {}) => {
     const queryString = new URLSearchParams(params).toString();
-    return apiCall(`/dinh-duong/thuc-don?${queryString}`);
+    return apiCall(`/phan-loai-do-dung?${queryString}`);
   },
-  createThucDon: (data) => apiCall('/dinh-duong/thuc-don', {
+  getById: (id) => apiCall(`/phan-loai-do-dung/${id}`),
+  create: (data) => apiCall('/phan-loai-do-dung', {
     method: 'POST',
     body: JSON.stringify(data),
   }),
-  updateThucDon: (id, data) => apiCall(`/dinh-duong/thuc-don/${id}`, {
+  update: (id, data) => apiCall(`/phan-loai-do-dung/${id}`, {
     method: 'PUT',
     body: JSON.stringify(data),
   }),
-  deleteThucDon: (id) => apiCall(`/dinh-duong/thuc-don/${id}`, {
-    method: 'DELETE',
-  }),
-  getDinhDuongHangNgay: (params = {}) => {
-    const queryString = new URLSearchParams(params).toString();
-    return apiCall(`/dinh-duong/hang-ngay?${queryString}`);
-  },
-  createDinhDuongHangNgay: (data) => apiCall('/dinh-duong/hang-ngay', {
-    method: 'POST',
-    body: JSON.stringify(data),
-  }),
-  updateDinhDuongHangNgay: (id, data) => apiCall(`/dinh-duong/hang-ngay/${id}`, {
-    method: 'PUT',
-    body: JSON.stringify(data),
-  }),
-  deleteDinhDuongHangNgay: (id) => apiCall(`/dinh-duong/hang-ngay/${id}`, {
+  delete: (id) => apiCall(`/phan-loai-do-dung/${id}`, {
     method: 'DELETE',
   }),
 };
+
 
 // Công việc APIs
 export const congViecAPI = {
@@ -666,5 +963,106 @@ export const thongTinBenhAPI = {
     method: 'POST',
     body: JSON.stringify(data),
   }),
+};
+
+// Danh sách triệu chứng APIs
+export const danhSachTrieuChungAPI = {
+  getAll: (params = {}) => {
+    const queryString = new URLSearchParams(params).toString();
+    return apiCall(`/danh-sach-trieu-chung?${queryString}`);
+  },
+  getById: (id) => apiCall(`/danh-sach-trieu-chung/${id}`),
+  create: (data) => apiCall('/danh-sach-trieu-chung', {
+    method: 'POST',
+    body: JSON.stringify(data),
+  }),
+  update: (id, data) => apiCall(`/danh-sach-trieu-chung/${id}`, {
+    method: 'PUT',
+    body: JSON.stringify(data),
+  }),
+  delete: (id) => apiCall(`/danh-sach-trieu-chung/${id}`, {
+    method: 'DELETE',
+  }),
+};
+
+// Triệu chứng bệnh nhân APIs
+export const trieuChungBenhNhanAPI = {
+  getAll: (params = {}) => {
+    const queryString = new URLSearchParams(params).toString();
+    return apiCall(`/trieu-chung-benh-nhan?${queryString}`);
+  },
+  getById: (id) => apiCall(`/trieu-chung-benh-nhan/${id}`),
+  create: (data) => apiCall('/trieu-chung-benh-nhan', {
+    method: 'POST',
+    body: JSON.stringify(data),
+  }),
+  update: (id, data) => apiCall(`/trieu-chung-benh-nhan/${id}`, {
+    method: 'PUT',
+    body: JSON.stringify(data),
+  }),
+  delete: (id) => apiCall(`/trieu-chung-benh-nhan/${id}`, {
+    method: 'DELETE',
+  }),
+};
+
+// Cấu hình chỉ số cảnh báo APIs
+export const cauHinhChiSoCanhBaoAPI = {
+  getAll: (params = {}) => {
+    const queryString = new URLSearchParams(params).toString();
+    return apiCall(`/cau-hinh-chi-so-canh-bao?${queryString}`);
+  },
+  getById: (id) => apiCall(`/cau-hinh-chi-so-canh-bao/${id}`),
+  create: (data) => apiCall('/cau-hinh-chi-so-canh-bao', {
+    method: 'POST',
+    body: JSON.stringify(data),
+  }),
+  update: (id, data) => apiCall(`/cau-hinh-chi-so-canh-bao/${id}`, {
+    method: 'PUT',
+    body: JSON.stringify(data),
+  }),
+  delete: (id) => apiCall(`/cau-hinh-chi-so-canh-bao/${id}`, {
+    method: 'DELETE',
+  }),
+};
+
+// Media cá nhân bệnh nhân APIs
+export const mediaCaNhanBenhNhanAPI = {
+  getAll: (params = {}) => {
+    const queryString = new URLSearchParams(params).toString();
+    return apiCall(`/media-ca-nhan-benh-nhan?${queryString}`);
+  },
+  getById: (id) => apiCall(`/media-ca-nhan-benh-nhan/${id}`),
+  create: (data) => apiCall('/media-ca-nhan-benh-nhan', {
+    method: 'POST',
+    body: JSON.stringify(data),
+  }),
+  update: (id, data) => apiCall(`/media-ca-nhan-benh-nhan/${id}`, {
+    method: 'PUT',
+    body: JSON.stringify(data),
+  }),
+  delete: (id) => apiCall(`/media-ca-nhan-benh-nhan/${id}`, {
+    method: 'DELETE',
+  }),
+  uploadFile: async (file) => {
+    const token = getToken();
+    const formData = new FormData();
+    formData.append('file', file);
+
+    const response = await fetch(`${API_BASE_URL}/media-ca-nhan-benh-nhan/upload`, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+      body: formData,
+    });
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(data.message || 'Có lỗi xảy ra khi upload file');
+    }
+
+    return data;
+  },
 };
 
