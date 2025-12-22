@@ -53,6 +53,21 @@ export default function QuanLyPhongPage() {
     }
   }, [activeTab]);
 
+  // Lắng nghe sự kiện phongUpdated để reload lại danh sách phòng
+  useEffect(() => {
+    const handlePhongUpdated = () => {
+      if (activeTab === 'phong') {
+        loadPhongs(selectedPhanKhu || null, phongTrangThaiFilter || null, phongSearch || null);
+      }
+    };
+
+    window.addEventListener('phongUpdated', handlePhongUpdated);
+    
+    return () => {
+      window.removeEventListener('phongUpdated', handlePhongUpdated);
+    };
+  }, [activeTab, selectedPhanKhu, phongTrangThaiFilter, phongSearch]);
+
   // Load phân khu
   const loadPhanKhus = async () => {
     try {

@@ -360,6 +360,30 @@ export const updatePhong = async (req, res, next) => {
         'UPDATE phong SET trang_thai = ? WHERE id = ?',
         [newStatus, id_phong]
       );
+    } else if (ngay_ket_thuc_o !== undefined) {
+      // Nếu chỉ cập nhật ngày kết thúc (kết thúc phòng), cập nhật trạng thái phòng hiện tại
+      const phongIdToUpdate = oldIdPhong;
+      if (phongIdToUpdate) {
+        // Đếm số bệnh nhân còn lại trong phòng (không tính bệnh nhân vừa kết thúc)
+        // Chỉ đếm những người chưa kết thúc hoặc sẽ kết thúc trong tương lai
+        const [remainingPatients] = await pool.execute(
+          `SELECT COUNT(*) as count 
+           FROM phong_o_benh_nhan pobn
+           JOIN benh_nhan bn ON pobn.id_benh_nhan = bn.id
+           WHERE bn.da_xoa = 0 
+             AND pobn.id_phong = ?
+             AND pobn.id != ?
+             AND (pobn.ngay_ket_thuc_o IS NULL OR pobn.ngay_ket_thuc_o > CURDATE())`,
+          [phongIdToUpdate, id]
+        );
+        const remainingCount = remainingPatients[0]?.count || 0;
+        const newStatus = remainingCount > 0 ? 'co_nguoi' : 'trong';
+        
+        await pool.execute(
+          'UPDATE phong SET trang_thai = ? WHERE id = ?',
+          [newStatus, phongIdToUpdate]
+        );
+      }
     }
 
     res.json({

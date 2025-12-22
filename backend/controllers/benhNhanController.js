@@ -370,7 +370,7 @@ export const updateBenhNhan = async (req, res, next) => {
 
     const allowedFields = [
       'ho_ten', 'ngay_sinh', 'gioi_tinh', 'cccd', 'dia_chi', 'nhom_mau',
-      'bhyt', 'phong', 'tinh_trang_hien_tai', 'kha_nang_sinh_hoat', 'anh_dai_dien'
+      'bhyt', 'phong', 'tinh_trang_hien_tai', 'kha_nang_sinh_hoat', 'anh_dai_dien', 'ngay_nhap_vien'
     ];
 
     const updateFields = [];
@@ -822,8 +822,14 @@ export const updateNhipTim = async (req, res, next) => {
     const { id, nhip_tim_id } = req.params;
     const {
       gia_tri_nhip_tim, thoi_gian_do, tinh_trang_benh_nhan_khi_do,
-      ghi_chu, muc_do, noi_dung_canh_bao
+      ghi_chu, muc_do, noi_dung_canh_bao, id_cau_hinh_chi_so_canh_bao
     } = req.body;
+
+    // Nếu giá trị nhịp tim thay đổi, đánh giá lại tự động
+    let evaluation = null;
+    if (gia_tri_nhip_tim !== undefined) {
+      evaluation = await evaluateChiSo('Nhịp tim', gia_tri_nhip_tim, id_cau_hinh_chi_so_canh_bao);
+    }
 
     const updateFields = [];
     const updateValues = [];
@@ -832,8 +838,28 @@ export const updateNhipTim = async (req, res, next) => {
     if (thoi_gian_do !== undefined) { updateFields.push('thoi_gian_do = ?'); updateValues.push(thoi_gian_do); }
     if (tinh_trang_benh_nhan_khi_do !== undefined) { updateFields.push('tinh_trang_benh_nhan_khi_do = ?'); updateValues.push(tinh_trang_benh_nhan_khi_do); }
     if (ghi_chu !== undefined) { updateFields.push('ghi_chu = ?'); updateValues.push(ghi_chu); }
-    if (muc_do !== undefined) { updateFields.push('muc_do = ?'); updateValues.push(muc_do); }
-    if (noi_dung_canh_bao !== undefined) { updateFields.push('noi_dung_canh_bao = ?'); updateValues.push(noi_dung_canh_bao); }
+    
+    // Sử dụng kết quả đánh giá nếu có, nếu không dùng giá trị từ body
+    if (evaluation) {
+      updateFields.push('muc_do = ?');
+      updateValues.push(evaluation.muc_do);
+      if (evaluation.noi_dung_canh_bao) {
+        updateFields.push('noi_dung_canh_bao = ?');
+        updateValues.push(evaluation.noi_dung_canh_bao);
+      }
+      if (evaluation.danh_gia_chi_tiet) {
+        updateFields.push('danh_gia_chi_tiet = ?');
+        updateValues.push(evaluation.danh_gia_chi_tiet);
+      }
+      if (evaluation.id_cau_hinh) {
+        updateFields.push('id_cau_hinh_chi_so_canh_bao = ?');
+        updateValues.push(evaluation.id_cau_hinh);
+      }
+    } else {
+      // Nếu không có đánh giá, dùng giá trị từ body (nếu có)
+      if (muc_do !== undefined) { updateFields.push('muc_do = ?'); updateValues.push(muc_do); }
+      if (noi_dung_canh_bao !== undefined) { updateFields.push('noi_dung_canh_bao = ?'); updateValues.push(noi_dung_canh_bao); }
+    }
 
     if (updateFields.length === 0) {
       return res.status(400).json({
@@ -842,14 +868,42 @@ export const updateNhipTim = async (req, res, next) => {
       });
     }
 
-    await pool.execute(
-      `UPDATE nhip_tim SET ${updateFields.join(', ')} WHERE id = ? AND id_benh_nhan = ?`,
-      [...updateValues, nhip_tim_id, id]
-    );
+    // Kiểm tra xem cột id_cau_hinh_chi_so_canh_bao và danh_gia_chi_tiet có tồn tại không
+    try {
+      await pool.execute(
+        `UPDATE nhip_tim SET ${updateFields.join(', ')} WHERE id = ? AND id_benh_nhan = ?`,
+        [...updateValues, nhip_tim_id, id]
+      );
+    } catch (error) {
+      // Nếu lỗi do cột không tồn tại, loại bỏ các cột đó và thử lại
+      if (error.message.includes('Unknown column')) {
+        const filteredFields = [];
+        const filteredValues = [];
+        
+        updateFields.forEach((field, index) => {
+          if (!field.includes('id_cau_hinh_chi_so_canh_bao') && !field.includes('danh_gia_chi_tiet')) {
+            filteredFields.push(field);
+            filteredValues.push(updateValues[index]);
+          }
+        });
+        
+        if (filteredFields.length > 0) {
+          await pool.execute(
+            `UPDATE nhip_tim SET ${filteredFields.join(', ')} WHERE id = ? AND id_benh_nhan = ?`,
+            [...filteredValues, nhip_tim_id, id]
+          );
+        } else {
+          throw error;
+        }
+      } else {
+        throw error;
+      }
+    }
 
     res.json({
       success: true,
-      message: 'Cập nhật chỉ số nhịp tim thành công'
+      message: 'Cập nhật chỉ số nhịp tim thành công',
+      evaluation: evaluation
     });
   } catch (error) {
     next(error);

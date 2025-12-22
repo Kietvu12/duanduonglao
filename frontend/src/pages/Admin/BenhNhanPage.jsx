@@ -25,6 +25,7 @@ export default function BenhNhanPage() {
     kha_nang_sinh_hoat: 'doc_lap',
     ngay_nhap_vien: new Date().toISOString().split('T')[0],
     tinh_trang_hien_tai: '',
+    ghi_chu_tinh_trang: '',
   });
   const [search, setSearch] = useState('');
   // Filter states
@@ -272,67 +273,77 @@ export default function BenhNhanPage() {
   const hasActiveFilters = filterTinhTrang || filterGioiTinh || filterPhanKhu || filterPhong || filterDichVu || filterKhaNangSinhHoat;
 
   const handleEdit = async (benhNhan) => {
-    setEditing(benhNhan);
-    setFormData({
-      ho_ten: benhNhan.ho_ten || '',
-      ngay_sinh: benhNhan.ngay_sinh ? benhNhan.ngay_sinh.split('T')[0] : '',
-      gioi_tinh: benhNhan.gioi_tinh || 'nam',
-      cccd: benhNhan.cccd || '',
-      dia_chi: benhNhan.dia_chi || '',
-      nhom_mau: benhNhan.nhom_mau || '',
-      bhyt: benhNhan.bhyt || '',
-      phong: '', // Không dùng nữa
-      kha_nang_sinh_hoat: benhNhan.kha_nang_sinh_hoat || 'doc_lap',
-      ngay_nhap_vien: benhNhan.ngay_nhap_vien ? benhNhan.ngay_nhap_vien.split('T')[0] : new Date().toISOString().split('T')[0],
-      tinh_trang_hien_tai: benhNhan.tinh_trang_hien_tai || 'Đang điều trị',
-    });
-    
-    // Load phòng hiện tại của bệnh nhân
     try {
-      const phongResponse = await phongAPI.getByBenhNhan(benhNhan.id);
-      if (phongResponse.data && phongResponse.data.id_phong) {
-        setCurrentPhong(phongResponse.data);
-        // Load phân khu và phòng để hiển thị dropdown
-        await loadPhanKhus();
-        // Tìm phân khu từ phòng
-        const phongDetailResponse = await phongNewAPI.getById(phongResponse.data.id_phong);
-        if (phongDetailResponse.data && phongDetailResponse.data.id_phan_khu) {
-          setSelectedPhanKhu(phongDetailResponse.data.id_phan_khu);
-          await loadPhongs(phongDetailResponse.data.id_phan_khu);
-          setSelectedPhong(phongResponse.data.id_phong);
+      // Load đầy đủ thông tin bệnh nhân từ API để có tất cả các trường bao gồm ghi_chu_tinh_trang
+      const fullBenhNhanResponse = await benhNhanAPI.getById(benhNhan.id);
+      const fullBenhNhan = fullBenhNhanResponse.data || benhNhan;
+      
+      setEditing(fullBenhNhan);
+      setFormData({
+        ho_ten: fullBenhNhan.ho_ten || '',
+        ngay_sinh: fullBenhNhan.ngay_sinh ? fullBenhNhan.ngay_sinh.split('T')[0] : '',
+        gioi_tinh: fullBenhNhan.gioi_tinh || 'nam',
+        cccd: fullBenhNhan.cccd || '',
+        dia_chi: fullBenhNhan.dia_chi || '',
+        nhom_mau: fullBenhNhan.nhom_mau || '',
+        bhyt: fullBenhNhan.bhyt || '',
+        phong: '', // Không dùng nữa
+        kha_nang_sinh_hoat: fullBenhNhan.kha_nang_sinh_hoat || 'doc_lap',
+        ngay_nhap_vien: fullBenhNhan.ngay_nhap_vien ? fullBenhNhan.ngay_nhap_vien.split('T')[0] : new Date().toISOString().split('T')[0],
+        tinh_trang_hien_tai: fullBenhNhan.tinh_trang_hien_tai || 'Đang điều trị',
+        ghi_chu_tinh_trang: fullBenhNhan.ghi_chu_tinh_trang || '',
+      });
+      
+      // Load phòng hiện tại của bệnh nhân
+      try {
+        const phongResponse = await phongAPI.getByBenhNhan(fullBenhNhan.id);
+        if (phongResponse.data && phongResponse.data.id_phong) {
+          setCurrentPhong(phongResponse.data);
+          // Load phân khu và phòng để hiển thị dropdown
+          await loadPhanKhus();
+          // Tìm phân khu từ phòng
+          const phongDetailResponse = await phongNewAPI.getById(phongResponse.data.id_phong);
+          if (phongDetailResponse.data && phongDetailResponse.data.id_phan_khu) {
+            setSelectedPhanKhu(phongDetailResponse.data.id_phan_khu);
+            await loadPhongs(phongDetailResponse.data.id_phan_khu);
+            setSelectedPhong(phongResponse.data.id_phong);
+          }
+        } else {
+          setCurrentPhong(null);
+          setSelectedPhanKhu('');
+          setSelectedPhong(null);
+          setPhongs([]);
+          await loadPhanKhus();
         }
-      } else {
+      } catch (error) {
+        console.error('Error loading phong:', error);
         setCurrentPhong(null);
-        setSelectedPhanKhu('');
-        setSelectedPhong(null);
-        setPhongs([]);
         await loadPhanKhus();
       }
-    } catch (error) {
-      console.error('Error loading phong:', error);
-      setCurrentPhong(null);
-      await loadPhanKhus();
-    }
-    
-    // Load dịch vụ hiện tại của bệnh nhân
-    try {
-      const response = await benhNhanDichVuAPI.getAll({ id_benh_nhan: benhNhan.id, trang_thai: 'dang_su_dung' });
-      if (response.data && response.data.length > 0) {
-        const dv = response.data[0]; // Lấy dịch vụ đang sử dụng đầu tiên
-        setCurrentDichVu(dv);
-        setSelectedDichVu(dv.id_dich_vu);
-        setHinhThucThanhToan(dv.hinh_thuc_thanh_toan || 'thang');
-      } else {
+      
+      // Load dịch vụ hiện tại của bệnh nhân
+      try {
+        const response = await benhNhanDichVuAPI.getAll({ id_benh_nhan: fullBenhNhan.id, trang_thai: 'dang_su_dung' });
+        if (response.data && response.data.length > 0) {
+          const dv = response.data[0]; // Lấy dịch vụ đang sử dụng đầu tiên
+          setCurrentDichVu(dv);
+          setSelectedDichVu(dv.id_dich_vu);
+          setHinhThucThanhToan(dv.hinh_thuc_thanh_toan || 'thang');
+        } else {
+          setCurrentDichVu(null);
+          setSelectedDichVu('');
+          setHinhThucThanhToan('thang');
+        }
+      } catch (error) {
+        console.error('Error loading dich vu:', error);
         setCurrentDichVu(null);
-        setSelectedDichVu('');
-        setHinhThucThanhToan('thang');
       }
+      
+      setShowModal(true);
     } catch (error) {
-      console.error('Error loading dich vu:', error);
-      setCurrentDichVu(null);
+      console.error('Error loading benh nhan detail:', error);
+      alert('Lỗi khi tải thông tin bệnh nhân: ' + error.message);
     }
-    
-    setShowModal(true);
   };
 
   const handleDelete = async (id) => {
@@ -381,6 +392,7 @@ export default function BenhNhanPage() {
       kha_nang_sinh_hoat: 'doc_lap',
       ngay_nhap_vien: new Date().toISOString().split('T')[0],
       tinh_trang_hien_tai: 'Đang điều trị',
+      ghi_chu_tinh_trang: '',
     });
     setSelectedDichVu('');
     setHinhThucThanhToan('thang');
@@ -1141,18 +1153,6 @@ export default function BenhNhanPage() {
               </div>
 
               {/* Ghi chú */}
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Ghi chú tình trạng
-                </label>
-                <textarea
-                  value={formData.ghi_chu_tinh_trang || ''}
-                  onChange={(e) => setFormData({ ...formData, ghi_chu_tinh_trang: e.target.value })}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                  rows="3"
-                  placeholder="Mô tả tình trạng sức khỏe, bệnh lý hiện tại..."
-                />
-              </div>
 
               <div className="flex justify-end gap-3 pt-4 border-t border-gray-200">
                 <button

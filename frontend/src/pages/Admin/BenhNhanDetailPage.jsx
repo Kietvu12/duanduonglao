@@ -410,13 +410,8 @@ export default function BenhNhanDetailPage() {
 
   const loadAllPhongs = async () => {
     try {
-      // Lấy từ benhNhan.phongs nếu đã có
-      if (benhNhan && benhNhan.phongs && Array.isArray(benhNhan.phongs)) {
-        setAllPhongs(benhNhan.phongs);
-        return;
-      }
-      
-      // Thử lấy từ API getAll với filter
+      // Luôn lấy từ API để đảm bảo dữ liệu mới nhất
+      // Thử lấy từ API getAll với filter trước
       try {
         const response = await phongAPI.getAll({ id_benh_nhan: id });
         if (response.data && Array.isArray(response.data)) {
@@ -427,12 +422,13 @@ export default function BenhNhanDetailPage() {
         console.log('API getAll not available, trying alternative method');
       }
       
-      // Fallback: lấy từ benhNhan detail nếu chưa có
-      if (!benhNhan || !benhNhan.phongs) {
-        const detailResponse = await benhNhanAPI.getById(id);
-        if (detailResponse.data && detailResponse.data.phongs) {
-          setAllPhongs(detailResponse.data.phongs);
-        }
+      // Fallback: lấy từ benhNhan detail
+      const detailResponse = await benhNhanAPI.getById(id);
+      if (detailResponse.data && detailResponse.data.phongs) {
+        setAllPhongs(detailResponse.data.phongs);
+      } else if (benhNhan && benhNhan.phongs && Array.isArray(benhNhan.phongs)) {
+        // Nếu API không trả về, dùng từ state (fallback)
+        setAllPhongs(benhNhan.phongs);
       }
     } catch (error) {
       console.error('Error loading all phongs:', error);
@@ -1566,8 +1562,12 @@ export default function BenhNhanDetailPage() {
       }
       setShowPhongModal(false);
       resetPhongForm();
+      // Reload lại thông tin bệnh nhân để cập nhật UI
+      await loadBenhNhanDetail();
       loadPhong();
       loadAllPhongs();
+      // Thông báo cho các component khác (như QuanLyPhongPage) cần reload
+      window.dispatchEvent(new CustomEvent('phongUpdated'));
     } catch (error) {
       alert('Lỗi: ' + error.message);
     }
@@ -1641,8 +1641,12 @@ export default function BenhNhanDetailPage() {
       await phongAPI.delete(phong.id);
       alert('Xóa bệnh nhân khỏi phòng thành công');
       setPhong(null);
+      // Reload lại thông tin bệnh nhân để cập nhật UI
+      await loadBenhNhanDetail();
       loadPhong();
       loadAllPhongs();
+      // Thông báo cho các component khác (như QuanLyPhongPage) cần reload
+      window.dispatchEvent(new CustomEvent('phongUpdated'));
     } catch (error) {
       alert('Lỗi: ' + error.message);
     }
@@ -2565,12 +2569,27 @@ export default function BenhNhanDetailPage() {
                                     onClick={async () => {
                                       if (!confirm('Bạn có chắc muốn kết thúc phòng này?')) return;
                                       try {
+                                        const ngayKetThuc = new Date().toISOString().split('T')[0];
                                         await phongAPI.update(p.id, { 
-                                          ngay_ket_thuc_o: new Date().toISOString().split('T')[0] 
+                                          ngay_ket_thuc_o: ngayKetThuc
                                         });
+                                        
+                                        // Cập nhật trực tiếp state allPhongs để UI cập nhật ngay lập tức
+                                        setAllPhongs(prevPhongs => 
+                                          prevPhongs.map(phong => 
+                                            phong.id === p.id 
+                                              ? { ...phong, ngay_ket_thuc_o: ngayKetThuc }
+                                              : phong
+                                          )
+                                        );
+                                        
                                         alert('Kết thúc phòng thành công');
+                                        
+                                        // Reload lại thông tin bệnh nhân để đồng bộ dữ liệu
+                                        await loadBenhNhanDetail();
                                         loadPhong();
-                                        loadAllPhongs();
+                                        // Thông báo cho các component khác (như QuanLyPhongPage) cần reload
+                                        window.dispatchEvent(new CustomEvent('phongUpdated'));
                                       } catch (error) {
                                         alert('Lỗi: ' + error.message);
                                       }

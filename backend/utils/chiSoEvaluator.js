@@ -61,8 +61,29 @@ export async function evaluateChiSo(tenChiSo, giaTri, idCauHinh = null) {
     // Đánh giá dựa trên loại chỉ số
     if (tenChiSo === 'Huyết áp' && typeof giaTri === 'object' && giaTri.tam_thu && giaTri.tam_truong) {
       return evaluateHuyetAp(giaTri.tam_thu, giaTri.tam_truong, gioiHan, idCauHinh);
-    } else if (typeof giaTri === 'number') {
-      return evaluateSingleValue(giaTri, gioiHan, idCauHinh);
+    } else {
+      // Chuyển đổi giá trị sang number nếu là string hoặc bất kỳ kiểu nào
+      let numericValue = giaTri;
+      
+      // Nếu là string, chuyển sang number
+      if (typeof giaTri === 'string') {
+        numericValue = parseFloat(giaTri);
+      }
+      
+      // Nếu là null hoặc undefined, không thể đánh giá
+      if (giaTri === null || giaTri === undefined) {
+        return {
+          danh_gia_chi_tiet: 'binh_thuong',
+          muc_do: 'binh_thuong',
+          noi_dung_canh_bao: null,
+          id_cau_hinh: idCauHinh
+        };
+      }
+      
+      // Kiểm tra nếu là number hợp lệ (sau khi convert)
+      if (typeof numericValue === 'number' && !isNaN(numericValue) && isFinite(numericValue)) {
+        return evaluateSingleValue(numericValue, gioiHan, idCauHinh);
+      }
     }
 
     // Mặc định
@@ -85,15 +106,28 @@ export async function evaluateChiSo(tenChiSo, giaTri, idCauHinh = null) {
 
 /**
  * Đánh giá giá trị đơn (SpO2, Nhịp tim, Đường huyết, Nhiệt độ)
- * Logic mới: Thấp, Bình thường, Cao (mỗi mốc là khoảng min-max)
- * Ngoài khoảng Thấp hoặc Cao thì nguy hiểm
+ * Logic: Kiểm tra theo thứ tự Thấp -> Bình thường -> Cao
+ * Nếu không thuộc bất kỳ mốc nào → Nguy hiểm
  */
 function evaluateSingleValue(giaTri, gioiHan, idCauHinh) {
+  // Đảm bảo giá trị là number
+  const numericValue = typeof giaTri === 'number' ? giaTri : parseFloat(giaTri);
+  
+  // Kiểm tra nếu giá trị không hợp lệ
+  if (isNaN(numericValue) || !isFinite(numericValue)) {
+    return {
+      danh_gia_chi_tiet: 'binh_thuong',
+      muc_do: 'binh_thuong',
+      noi_dung_canh_bao: null,
+      id_cau_hinh: idCauHinh
+    };
+  }
+  
   // Kiểm tra theo thứ tự: Thấp -> Bình thường -> Cao -> Nguy hiểm
   
   // Thấp: giá trị trong khoảng [min, max]
   if (gioiHan.thap && gioiHan.thap.min !== undefined && gioiHan.thap.max !== undefined) {
-    if (giaTri >= gioiHan.thap.min && giaTri <= gioiHan.thap.max) {
+    if (numericValue >= gioiHan.thap.min && numericValue <= gioiHan.thap.max) {
       return {
         danh_gia_chi_tiet: 'thap',
         muc_do: 'canh_bao',
@@ -105,7 +139,7 @@ function evaluateSingleValue(giaTri, gioiHan, idCauHinh) {
 
   // Bình thường: giá trị trong khoảng [min, max]
   if (gioiHan.binh_thuong && gioiHan.binh_thuong.min !== undefined && gioiHan.binh_thuong.max !== undefined) {
-    if (giaTri >= gioiHan.binh_thuong.min && giaTri <= gioiHan.binh_thuong.max) {
+    if (numericValue >= gioiHan.binh_thuong.min && numericValue <= gioiHan.binh_thuong.max) {
       return {
         danh_gia_chi_tiet: 'binh_thuong',
         muc_do: 'binh_thuong',
@@ -117,7 +151,7 @@ function evaluateSingleValue(giaTri, gioiHan, idCauHinh) {
 
   // Cao: giá trị trong khoảng [min, max]
   if (gioiHan.cao && gioiHan.cao.min !== undefined && gioiHan.cao.max !== undefined) {
-    if (giaTri >= gioiHan.cao.min && giaTri <= gioiHan.cao.max) {
+    if (numericValue >= gioiHan.cao.min && numericValue <= gioiHan.cao.max) {
       return {
         danh_gia_chi_tiet: 'cao',
         muc_do: 'canh_bao',
@@ -127,44 +161,17 @@ function evaluateSingleValue(giaTri, gioiHan, idCauHinh) {
     }
   }
 
-  // Nguy hiểm: ngoài khoảng Thấp hoặc Cao
-  // Nếu có thap: < thap.min hoặc > cao.max
-  // Nếu không có thap: < binh_thuong.min hoặc > cao.max
-  if (gioiHan.nguy_hiem) {
-    const nguyHiem = gioiHan.nguy_hiem;
-    let isNguyHiem = false;
-    
-    if (gioiHan.thap && gioiHan.thap.min !== undefined) {
-      // Có mốc Thấp: < thap.min hoặc > cao.max
-      if (giaTri < gioiHan.thap.min) {
-        isNguyHiem = true;
-      } else if (gioiHan.cao && gioiHan.cao.max !== undefined && giaTri > gioiHan.cao.max) {
-        isNguyHiem = true;
-      }
-    } else if (gioiHan.binh_thuong && gioiHan.binh_thuong.min !== undefined) {
-      // Không có Thấp: < binh_thuong.min hoặc > cao.max
-      if (giaTri < gioiHan.binh_thuong.min) {
-        isNguyHiem = true;
-      } else if (gioiHan.cao && gioiHan.cao.max !== undefined && giaTri > gioiHan.cao.max) {
-        isNguyHiem = true;
-      }
-    }
-    
-    if (isNguyHiem) {
-      return {
-        danh_gia_chi_tiet: 'nguy_hiem',
-        muc_do: 'nguy_hiem',
-        noi_dung_canh_bao: nguyHiem.message || 'Giá trị nguy hiểm! Cần can thiệp ngay.',
-        id_cau_hinh: idCauHinh
-      };
-    }
+  // Nguy hiểm: Nếu giá trị không thuộc bất kỳ mốc nào (Thấp, Bình thường, Cao) → Nguy hiểm
+  // Đây là trường hợp giá trị ngoài tất cả các khoảng đã định nghĩa
+  let nguyHiemMessage = 'Giá trị nguy hiểm! Cần can thiệp ngay.';
+  if (gioiHan.nguy_hiem && gioiHan.nguy_hiem.message) {
+    nguyHiemMessage = gioiHan.nguy_hiem.message;
   }
-
-  // Mặc định: bình thường (nếu không match bất kỳ mốc nào)
+  
   return {
-    danh_gia_chi_tiet: 'binh_thuong',
-    muc_do: 'binh_thuong',
-    noi_dung_canh_bao: null,
+    danh_gia_chi_tiet: 'nguy_hiem',
+    muc_do: 'nguy_hiem',
+    noi_dung_canh_bao: nguyHiemMessage,
     id_cau_hinh: idCauHinh
   };
 }
@@ -222,71 +229,17 @@ function evaluateHuyetAp(tamThu, tamTruong, gioiHan, idCauHinh) {
     }
   }
 
-  // Nguy hiểm: ngoài khoảng Thấp hoặc Cao
-  // Nếu không thuộc bất kỳ mốc nào (Thấp, Bình thường, Cao) thì là Nguy hiểm
-  if (gioiHan.nguy_hiem) {
-    const nguyHiem = gioiHan.nguy_hiem;
-    
-    // Kiểm tra ngoài khoảng Thấp: < min hoặc > max của Thấp
-    let ngoaiThap = false;
-    if (gioiHan.thap && gioiHan.thap.tam_thu_min !== undefined) {
-      ngoaiThap = (tamThu < gioiHan.thap.tam_thu_min || tamThu > gioiHan.thap.tam_thu_max ||
-                   tamTruong < gioiHan.thap.tam_truong_min || tamTruong > gioiHan.thap.tam_truong_max);
-    }
-    
-    // Kiểm tra ngoài khoảng Cao: > max của Cao
-    let ngoaiCao = false;
-    if (gioiHan.cao && gioiHan.cao.tam_thu_max !== undefined) {
-      ngoaiCao = (tamThu > gioiHan.cao.tam_thu_max || tamTruong > gioiHan.cao.tam_truong_max);
-    }
-    
-    // Nếu ngoài khoảng Thấp và không thuộc Bình thường/Cao, hoặc ngoài khoảng Cao → Nguy hiểm
-    if (ngoaiThap || ngoaiCao) {
-      // Kiểm tra xem có thuộc Bình thường hoặc Cao không (nếu ngoài Thấp)
-      if (ngoaiThap && !ngoaiCao) {
-        let thuocBinhThuong = false;
-        let thuocCao = false;
-        
-        if (gioiHan.binh_thuong && 
-            gioiHan.binh_thuong.tam_thu_min !== undefined && gioiHan.binh_thuong.tam_thu_max !== undefined &&
-            gioiHan.binh_thuong.tam_truong_min !== undefined && gioiHan.binh_thuong.tam_truong_max !== undefined) {
-          thuocBinhThuong = (tamThu >= gioiHan.binh_thuong.tam_thu_min && tamThu <= gioiHan.binh_thuong.tam_thu_max &&
-                            tamTruong >= gioiHan.binh_thuong.tam_truong_min && tamTruong <= gioiHan.binh_thuong.tam_truong_max);
-        }
-        
-        if (gioiHan.cao && 
-            gioiHan.cao.tam_thu_min !== undefined && gioiHan.cao.tam_thu_max !== undefined &&
-            gioiHan.cao.tam_truong_min !== undefined && gioiHan.cao.tam_truong_max !== undefined) {
-          thuocCao = (tamThu >= gioiHan.cao.tam_thu_min && tamThu <= gioiHan.cao.tam_thu_max &&
-                     tamTruong >= gioiHan.cao.tam_truong_min && tamTruong <= gioiHan.cao.tam_truong_max);
-        }
-        
-        // Nếu không thuộc Bình thường và không thuộc Cao thì là Nguy hiểm
-        if (!thuocBinhThuong && !thuocCao) {
-          return {
-            danh_gia_chi_tiet: 'nguy_hiem',
-            muc_do: 'nguy_hiem',
-            noi_dung_canh_bao: nguyHiem.message || 'Huyết áp nguy hiểm! Cần can thiệp ngay.',
-            id_cau_hinh: idCauHinh
-          };
-        }
-      } else {
-        // Ngoài khoảng Cao → Nguy hiểm
-        return {
-          danh_gia_chi_tiet: 'nguy_hiem',
-          muc_do: 'nguy_hiem',
-          noi_dung_canh_bao: nguyHiem.message || 'Huyết áp nguy hiểm! Cần can thiệp ngay.',
-          id_cau_hinh: idCauHinh
-        };
-      }
-    }
+  // Nguy hiểm: Nếu không thuộc bất kỳ mốc nào (Thấp, Bình thường, Cao) → Nguy hiểm
+  // Đây là trường hợp huyết áp ngoài tất cả các khoảng đã định nghĩa
+  let nguyHiemMessage = 'Huyết áp nguy hiểm! Cần can thiệp ngay.';
+  if (gioiHan.nguy_hiem && gioiHan.nguy_hiem.message) {
+    nguyHiemMessage = gioiHan.nguy_hiem.message;
   }
-
-  // Mặc định: bình thường (nếu không match bất kỳ mốc nào)
+  
   return {
-    danh_gia_chi_tiet: 'binh_thuong',
-    muc_do: 'binh_thuong',
-    noi_dung_canh_bao: null,
+    danh_gia_chi_tiet: 'nguy_hiem',
+    muc_do: 'nguy_hiem',
+    noi_dung_canh_bao: nguyHiemMessage,
     id_cau_hinh: idCauHinh
   };
 }
