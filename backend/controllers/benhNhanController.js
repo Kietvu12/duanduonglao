@@ -1,6 +1,7 @@
 import pool from '../config/database.js';
 import { buildLimitOffsetClause, sanitizeOffset, sanitizeLimit } from '../utils/queryHelpers.js';
 import { evaluateChiSo } from '../utils/chiSoEvaluator.js';
+import { getTodayVN, getNowForDB, formatDateTimeForDB } from '../utils/dateUtils.js';
 
 export const getAllBenhNhan = async (req, res, next) => {
   try {
@@ -415,7 +416,7 @@ export const updateBenhNhan = async (req, res, next) => {
         newTinhTrang.toLowerCase().includes('đã xuất viện') ||
         newTinhTrang.toLowerCase().includes('da xuat vien')
     )) {
-      const ngayKetThuc = new Date().toISOString().split('T')[0];
+      const ngayKetThuc = getTodayVN();
 
       // 1. Cập nhật tất cả quan hệ quản lý (dieu_duong_benh_nhan) sang ket_thuc
       const [quanLyList] = await pool.execute(
@@ -584,7 +585,7 @@ export const createHuyetAp = async (req, res, next) => {
       id,
       sanitizeValue(tam_thu),
       sanitizeValue(tam_truong),
-      sanitizeValue(thoi_gian_do) || new Date(),
+      sanitizeValue(thoi_gian_do) || getNowForDB(),
       sanitizeValue(vi_tri_do),
       sanitizeValue(tu_the_khi_do),
       sanitizeValue(ghi_chu),
@@ -609,7 +610,7 @@ export const createHuyetAp = async (req, res, next) => {
           id,
           sanitizeValue(tam_thu),
           sanitizeValue(tam_truong),
-          sanitizeValue(thoi_gian_do) || new Date(),
+          sanitizeValue(thoi_gian_do) || getNowForDB(),
           sanitizeValue(vi_tri_do),
           sanitizeValue(tu_the_khi_do),
           sanitizeValue(ghi_chu),
@@ -767,7 +768,7 @@ export const createNhipTim = async (req, res, next) => {
     const sanitizedValues = [
       id,
       sanitizeValue(gia_tri_nhip_tim),
-      sanitizeValue(thoi_gian_do) || new Date(),
+      sanitizeValue(thoi_gian_do) || getNowForDB(),
       sanitizeValue(tinh_trang_benh_nhan_khi_do),
       sanitizeValue(ghi_chu),
       finalMucDo,
@@ -790,7 +791,7 @@ export const createNhipTim = async (req, res, next) => {
         const sanitizedValuesFallback = [
           id,
           sanitizeValue(gia_tri_nhip_tim),
-          sanitizeValue(thoi_gian_do) || new Date(),
+          sanitizeValue(thoi_gian_do) || getNowForDB(),
           sanitizeValue(tinh_trang_benh_nhan_khi_do),
           sanitizeValue(ghi_chu),
           finalMucDo,
@@ -857,8 +858,8 @@ export const updateNhipTim = async (req, res, next) => {
       }
     } else {
       // Nếu không có đánh giá, dùng giá trị từ body (nếu có)
-      if (muc_do !== undefined) { updateFields.push('muc_do = ?'); updateValues.push(muc_do); }
-      if (noi_dung_canh_bao !== undefined) { updateFields.push('noi_dung_canh_bao = ?'); updateValues.push(noi_dung_canh_bao); }
+    if (muc_do !== undefined) { updateFields.push('muc_do = ?'); updateValues.push(muc_do); }
+    if (noi_dung_canh_bao !== undefined) { updateFields.push('noi_dung_canh_bao = ?'); updateValues.push(noi_dung_canh_bao); }
     }
 
     if (updateFields.length === 0) {
@@ -870,10 +871,10 @@ export const updateNhipTim = async (req, res, next) => {
 
     // Kiểm tra xem cột id_cau_hinh_chi_so_canh_bao và danh_gia_chi_tiet có tồn tại không
     try {
-      await pool.execute(
-        `UPDATE nhip_tim SET ${updateFields.join(', ')} WHERE id = ? AND id_benh_nhan = ?`,
-        [...updateValues, nhip_tim_id, id]
-      );
+    await pool.execute(
+      `UPDATE nhip_tim SET ${updateFields.join(', ')} WHERE id = ? AND id_benh_nhan = ?`,
+      [...updateValues, nhip_tim_id, id]
+    );
     } catch (error) {
       // Nếu lỗi do cột không tồn tại, loại bỏ các cột đó và thử lại
       if (error.message.includes('Unknown column')) {
@@ -999,7 +1000,7 @@ export const createDuongHuyet = async (req, res, next) => {
     const sanitizedValues = [
       id,
       sanitizeValue(gia_tri_duong_huyet),
-      sanitizeValue(thoi_gian_do) || new Date(),
+      sanitizeValue(thoi_gian_do) || getNowForDB(),
       sanitizeValue(vi_tri_lay_mau),
       sanitizeValue(trieu_chung_kem_theo),
       sanitizeValue(ghi_chu),
@@ -1023,7 +1024,7 @@ export const createDuongHuyet = async (req, res, next) => {
         const sanitizedValuesFallback = [
           id,
           sanitizeValue(gia_tri_duong_huyet),
-          sanitizeValue(thoi_gian_do) || new Date(),
+          sanitizeValue(thoi_gian_do) || getNowForDB(),
           sanitizeValue(vi_tri_lay_mau),
           sanitizeValue(trieu_chung_kem_theo),
           sanitizeValue(ghi_chu),
@@ -1180,7 +1181,7 @@ export const createSpO2 = async (req, res, next) => {
     const sanitizedValues = [
       id,
       sanitizeValue(gia_tri_spo2),
-      sanitizeValue(thoi_gian_do) || new Date(),
+      sanitizeValue(thoi_gian_do) || getNowForDB(),
       sanitizeValue(vi_tri_do),
       sanitizeValue(tinh_trang_ho_hap),
       sanitizeValue(ghi_chu),
@@ -1205,7 +1206,7 @@ export const createSpO2 = async (req, res, next) => {
         const sanitizedValuesFallback = [
           id,
           sanitizeValue(gia_tri_spo2),
-          sanitizeValue(thoi_gian_do) || new Date(),
+          sanitizeValue(thoi_gian_do) || getNowForDB(),
           sanitizeValue(vi_tri_do),
           sanitizeValue(tinh_trang_ho_hap),
           sanitizeValue(ghi_chu),
@@ -1363,7 +1364,7 @@ export const createNhietDo = async (req, res, next) => {
     const sanitizedValues = [
       id,
       sanitizeValue(gia_tri_nhiet_do),
-      sanitizeValue(thoi_gian_do) || new Date(),
+      sanitizeValue(thoi_gian_do) || getNowForDB(),
       sanitizeValue(vi_tri_do),
       sanitizeValue(tinh_trang_luc_do),
       sanitizeValue(ghi_chu),
@@ -1387,7 +1388,7 @@ export const createNhietDo = async (req, res, next) => {
         const sanitizedValuesFallback = [
           id,
           sanitizeValue(gia_tri_nhiet_do),
-          sanitizeValue(thoi_gian_do) || new Date(),
+          sanitizeValue(thoi_gian_do) || getNowForDB(),
           sanitizeValue(vi_tri_do),
           sanitizeValue(tinh_trang_luc_do),
           sanitizeValue(ghi_chu),
@@ -1750,7 +1751,7 @@ export const assignBenhNhanToDieuDuong = async (req, res, next) => {
     }
 
     // Tạo quan hệ quản lý mới
-    const ngayBatDau = ngay_bat_dau || new Date().toISOString().split('T')[0];
+    const ngayBatDau = ngay_bat_dau || getTodayVN();
 
     const [result] = await pool.execute(
       `INSERT INTO dieu_duong_benh_nhan 
@@ -1812,7 +1813,7 @@ export const removeBenhNhanFromDieuDuong = async (req, res, next) => {
     }
 
     // Cập nhật trạng thái sang ket_thuc
-    const ngayKetThuc = ngay_ket_thuc || new Date().toISOString().split('T')[0];
+    const ngayKetThuc = ngay_ket_thuc || getTodayVN();
 
     await pool.execute(
       `UPDATE dieu_duong_benh_nhan 

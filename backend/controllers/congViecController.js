@@ -12,6 +12,8 @@ export const getAllCongViec = async (req, res, next) => {
       SELECT cv.*, 
              tk.ho_ten as ten_dieu_duong,
              bn.ho_ten as ten_benh_nhan,
+             pc.id_dieu_duong,
+             pc.id_benh_nhan,
              pc.trang_thai, pc.thoi_gian_hoan_thanh
       FROM cong_viec cv
       LEFT JOIN phan_cong_cong_viec pc ON cv.id = pc.id_cong_viec

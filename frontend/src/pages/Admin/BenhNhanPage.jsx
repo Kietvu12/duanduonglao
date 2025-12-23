@@ -693,23 +693,34 @@ export default function BenhNhanPage() {
                       </span>
                     </td>
                     <td className="px-6 py-5">
-                      {bn.phongs && bn.phongs.length > 0 ? (
-                        <div className="space-y-1">
-                          {bn.phongs.map((phong, idx) => (
-                            <div key={phong.id || idx} className="text-sm">
+                      {(() => {
+                        // Tìm phòng hiện tại (ngay_ket_thuc_o là null hoặc trong tương lai)
+                        const currentPhong = bn.phongs && bn.phongs.length > 0 
+                          ? bn.phongs.find(phong => {
+                              if (!phong.ngay_ket_thuc_o) return true; // Chưa kết thúc
+                              const endDate = new Date(phong.ngay_ket_thuc_o);
+                              const today = new Date();
+                              today.setHours(0, 0, 0, 0);
+                              return endDate >= today; // Kết thúc trong tương lai hoặc hôm nay
+                            })
+                          : null;
+                        
+                        if (currentPhong) {
+                          return (
+                            <div className="text-sm">
                               <span className="inline-flex items-center gap-1 px-2 py-1 bg-blue-50 text-[#4A90E2] rounded-lg font-medium">
                                 <span className="material-symbols-outlined text-sm" style={{ fontVariationSettings: "'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24" }}>bed</span>
-                                {phong.display || `${phong.khu}-${phong.phong}${phong.giuong ? `-G${phong.giuong}` : ''}`}
+                                {currentPhong.display || `${currentPhong.khu}-${currentPhong.phong}${currentPhong.giuong ? `-G${currentPhong.giuong}` : ''}`}
                               </span>
-                              {phong.ten_phong && phong.ten_phong !== phong.phong && (
-                                <span className="text-gray-500 ml-1 text-xs">({phong.ten_phong})</span>
+                              {currentPhong.ten_phong && currentPhong.ten_phong !== currentPhong.phong && (
+                                <span className="text-gray-500 ml-1 text-xs">({currentPhong.ten_phong})</span>
                               )}
                             </div>
-                          ))}
-                        </div>
-                      ) : (
-                        <span className="text-gray-400 text-sm">-</span>
-                      )}
+                          );
+                        } else {
+                          return <span className="text-gray-400 text-sm">-</span>;
+                        }
+                      })()}
                     </td>
                     <td className="px-6 py-5 whitespace-nowrap">
                       {bn.dich_vu_dang_su_dung ? (

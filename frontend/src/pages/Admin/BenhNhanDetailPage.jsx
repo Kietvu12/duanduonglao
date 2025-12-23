@@ -5,6 +5,10 @@ import {
   phongAPI, phanKhuAPI, phongNewAPI, nguoiThanAPI, doDungAPI, nhanVienAPI,
   benhNhanDichVuAPI, dichVuAPI, loaiBenhLyAPI, thongTinBenhAPI, phanLoaiDoDungAPI
 } from '../../services/api';
+import { 
+  formatDateVN, formatDateTimeVN, formatDateForInput, formatDateTimeForInput,
+  getTodayVN, getVNNow, toISOStringVN, toVNDate
+} from '../../utils/dateUtils';
 
 export default function BenhNhanDetailPage() {
   const { id } = useParams();
@@ -67,7 +71,7 @@ export default function BenhNhanDetailPage() {
   const [huyetApForm, setHuyetApForm] = useState({
     tam_thu: '',
     tam_truong: '',
-    thoi_gian_do: new Date().toISOString().slice(0, 16),
+    thoi_gian_do: formatDateTimeForInput(getVNNow()),
     vi_tri_do: '',
     tu_the_khi_do: '',
     ghi_chu: '',
@@ -76,7 +80,7 @@ export default function BenhNhanDetailPage() {
   });
   const [nhipTimForm, setNhipTimForm] = useState({
     gia_tri_nhip_tim: '',
-    thoi_gian_do: new Date().toISOString().slice(0, 16),
+    thoi_gian_do: formatDateTimeForInput(getVNNow()),
     tinh_trang_benh_nhan_khi_do: '',
     ghi_chu: '',
     muc_do: '',
@@ -84,7 +88,7 @@ export default function BenhNhanDetailPage() {
   });
   const [duongHuyetForm, setDuongHuyetForm] = useState({
     gia_tri_duong_huyet: '',
-    thoi_gian_do: new Date().toISOString().slice(0, 16),
+    thoi_gian_do: formatDateTimeForInput(getVNNow()),
     thoi_diem_do: '',
     vi_tri_lay_mau: '',
     trieu_chung_kem_theo: '',
@@ -95,7 +99,7 @@ export default function BenhNhanDetailPage() {
   const [spo2Form, setSpo2Form] = useState({
     gia_tri_spo2: '',
     pi: '',
-    thoi_gian_do: new Date().toISOString().slice(0, 16),
+    thoi_gian_do: formatDateTimeForInput(getVNNow()),
     vi_tri_do: '',
     tinh_trang_ho_hap: '',
     ghi_chu: '',
@@ -104,7 +108,7 @@ export default function BenhNhanDetailPage() {
   });
   const [nhietDoForm, setNhietDoForm] = useState({
     gia_tri_nhiet_do: '',
-    thoi_gian_do: new Date().toISOString().slice(0, 16),
+    thoi_gian_do: formatDateTimeForInput(getVNNow()),
     vi_tri_do: '',
     tinh_trang_luc_do: '',
     ghi_chu: '',
@@ -113,14 +117,14 @@ export default function BenhNhanDetailPage() {
   });
   const [thuocForm, setThuocForm] = useState({
     mo_ta: '',
-    ngay_ke: new Date().toISOString().split('T')[0],
+    ngay_ke: getTodayVN(),
     thuoc: [{ ten_thuoc: '', lieu_luong: '', thoi_diem_uong: '', ghi_chu: '' }],
   });
   const [congViecForm, setCongViecForm] = useState({
     ten_cong_viec: '',
     mo_ta: '',
     muc_uu_tien: 'trung_binh',
-    thoi_gian_du_kien: '',
+    thoi_gian_du_kien: formatDateTimeForInput(getVNNow()),
     id_dieu_duong: '',
   });
   const [nguoiThanForm, setNguoiThanForm] = useState({
@@ -159,7 +163,7 @@ export default function BenhNhanDetailPage() {
   const [editingVanDongPhucHoi, setEditingVanDongPhucHoi] = useState(null);
   const [dichVuForm, setDichVuForm] = useState({
     id_dich_vu: '',
-    ngay_bat_dau: new Date().toISOString().split('T')[0],
+    ngay_bat_dau: getTodayVN(),
     ngay_ket_thuc: '',
     hinh_thuc_thanh_toan: 'thang',
     trang_thai: 'dang_su_dung'
@@ -178,7 +182,7 @@ export default function BenhNhanDetailPage() {
   });
   const [benhHienTaiForm, setBenhHienTaiForm] = useState({
     id_thong_tin_benh: '',
-    ngay_phat_hien: new Date().toISOString().split('T')[0],
+    ngay_phat_hien: getTodayVN(),
     tinh_trang: 'dang_dieu_tri',
     ghi_chu: '',
   });
@@ -189,12 +193,12 @@ export default function BenhNhanDetailPage() {
     biet_thoi_gian: false,
     muc_do_tuong_tac: 'phan_hoi',
     ghi_chu: '',
-    thoi_gian: new Date().toISOString(),
+    thoi_gian: toISOStringVN(getVNNow()),
   });
   const [vanDongPhucHoiForm, setVanDongPhucHoiForm] = useState({
     kha_nang_van_dong: 'doc_lap',
     loai_bai_tap: '',
-    thoi_gian_bat_dau: new Date().toISOString(),
+    thoi_gian_bat_dau: formatDateTimeForInput(getVNNow()),
     thoi_luong_phut: '',
     cuong_do: 'trung_binh',
     calo_tieu_hao: '',
@@ -423,9 +427,9 @@ export default function BenhNhanDetailPage() {
       }
       
       // Fallback: lấy từ benhNhan detail
-      const detailResponse = await benhNhanAPI.getById(id);
-      if (detailResponse.data && detailResponse.data.phongs) {
-        setAllPhongs(detailResponse.data.phongs);
+        const detailResponse = await benhNhanAPI.getById(id);
+        if (detailResponse.data && detailResponse.data.phongs) {
+          setAllPhongs(detailResponse.data.phongs);
       } else if (benhNhan && benhNhan.phongs && Array.isArray(benhNhan.phongs)) {
         // Nếu API không trả về, dùng từ state (fallback)
         setAllPhongs(benhNhan.phongs);
@@ -674,7 +678,7 @@ export default function BenhNhanDetailPage() {
     setHuyetApForm({
       tam_thu: item.tam_thu || '',
       tam_truong: item.tam_truong || '',
-      thoi_gian_do: item.thoi_gian_do ? new Date(item.thoi_gian_do).toISOString().slice(0, 16) : new Date().toISOString().slice(0, 16),
+      thoi_gian_do: item.thoi_gian_do ? formatDateTimeForInput(item.thoi_gian_do) : formatDateTimeForInput(getVNNow()),
       vi_tri_do: item.vi_tri_do || '',
       tu_the_khi_do: item.tu_the_khi_do || '',
       ghi_chu: item.ghi_chu || '',
@@ -699,7 +703,7 @@ export default function BenhNhanDetailPage() {
     setHuyetApForm({
       tam_thu: '',
       tam_truong: '',
-      thoi_gian_do: new Date().toISOString().slice(0, 16),
+      thoi_gian_do: formatDateTimeForInput(getVNNow()),
       vi_tri_do: '',
       tu_the_khi_do: '',
       ghi_chu: '',
@@ -736,7 +740,7 @@ export default function BenhNhanDetailPage() {
     setEditingNhipTim(item);
     setNhipTimForm({
       gia_tri_nhip_tim: item.gia_tri_nhip_tim || '',
-      thoi_gian_do: item.thoi_gian_do ? new Date(item.thoi_gian_do).toISOString().slice(0, 16) : new Date().toISOString().slice(0, 16),
+      thoi_gian_do: item.thoi_gian_do ? formatDateTimeForInput(item.thoi_gian_do) : formatDateTimeForInput(getVNNow()),
       tinh_trang_benh_nhan_khi_do: item.tinh_trang_benh_nhan_khi_do || '',
       ghi_chu: item.ghi_chu || '',
       muc_do: item.muc_do || '',
@@ -759,7 +763,7 @@ export default function BenhNhanDetailPage() {
   const resetNhipTimForm = () => {
     setNhipTimForm({
       gia_tri_nhip_tim: '',
-      thoi_gian_do: new Date().toISOString().slice(0, 16),
+      thoi_gian_do: formatDateTimeForInput(getVNNow()),
       tinh_trang_benh_nhan_khi_do: '',
       ghi_chu: '',
       muc_do: '',
@@ -795,7 +799,7 @@ export default function BenhNhanDetailPage() {
     setEditingDuongHuyet(item);
     setDuongHuyetForm({
       gia_tri_duong_huyet: item.gia_tri_duong_huyet || '',
-      thoi_gian_do: item.thoi_gian_do ? new Date(item.thoi_gian_do).toISOString().slice(0, 16) : new Date().toISOString().slice(0, 16),
+      thoi_gian_do: item.thoi_gian_do ? formatDateTimeForInput(item.thoi_gian_do) : formatDateTimeForInput(getVNNow()),
       thoi_diem_do: item.thoi_diem_do || '',
       vi_tri_lay_mau: item.vi_tri_lay_mau || '',
       trieu_chung_kem_theo: item.trieu_chung_kem_theo || '',
@@ -820,7 +824,7 @@ export default function BenhNhanDetailPage() {
   const resetDuongHuyetForm = () => {
     setDuongHuyetForm({
       gia_tri_duong_huyet: '',
-      thoi_gian_do: new Date().toISOString().slice(0, 16),
+      thoi_gian_do: formatDateTimeForInput(getVNNow()),
       thoi_diem_do: '',
       vi_tri_lay_mau: '',
       trieu_chung_kem_theo: '',
@@ -859,7 +863,7 @@ export default function BenhNhanDetailPage() {
     setSpo2Form({
       gia_tri_spo2: item.gia_tri_spo2 || '',
       pi: item.pi || '',
-      thoi_gian_do: item.thoi_gian_do ? new Date(item.thoi_gian_do).toISOString().slice(0, 16) : new Date().toISOString().slice(0, 16),
+      thoi_gian_do: item.thoi_gian_do ? formatDateTimeForInput(item.thoi_gian_do) : formatDateTimeForInput(getVNNow()),
       vi_tri_do: item.vi_tri_do || '',
       tinh_trang_ho_hap: item.tinh_trang_ho_hap || '',
       ghi_chu: item.ghi_chu || '',
@@ -884,7 +888,7 @@ export default function BenhNhanDetailPage() {
     setSpo2Form({
       gia_tri_spo2: '',
       pi: '',
-      thoi_gian_do: new Date().toISOString().slice(0, 16),
+      thoi_gian_do: formatDateTimeForInput(getVNNow()),
       vi_tri_do: '',
       tinh_trang_ho_hap: '',
       ghi_chu: '',
@@ -921,7 +925,7 @@ export default function BenhNhanDetailPage() {
     setEditingNhietDo(item);
     setNhietDoForm({
       gia_tri_nhiet_do: item.gia_tri_nhiet_do || '',
-      thoi_gian_do: item.thoi_gian_do ? new Date(item.thoi_gian_do).toISOString().slice(0, 16) : new Date().toISOString().slice(0, 16),
+      thoi_gian_do: item.thoi_gian_do ? formatDateTimeForInput(item.thoi_gian_do) : formatDateTimeForInput(getVNNow()),
       vi_tri_do: item.vi_tri_do || '',
       tinh_trang_luc_do: item.tinh_trang_luc_do || '',
       ghi_chu: item.ghi_chu || '',
@@ -945,7 +949,7 @@ export default function BenhNhanDetailPage() {
   const resetNhietDoForm = () => {
     setNhietDoForm({
       gia_tri_nhiet_do: '',
-      thoi_gian_do: new Date().toISOString().slice(0, 16),
+      thoi_gian_do: formatDateTimeForInput(getVNNow()),
       vi_tri_do: '',
       tinh_trang_luc_do: '',
       ghi_chu: '',
@@ -992,7 +996,7 @@ export default function BenhNhanDetailPage() {
   const resetThuocForm = () => {
     setThuocForm({
       mo_ta: '',
-      ngay_ke: new Date().toISOString().split('T')[0],
+      ngay_ke: getTodayVN(),
       thuoc: [{ ten_thuoc: '', lieu_luong: '', thoi_diem_uong: '', ghi_chu: '' }],
     });
     setEditingThuoc(null);
@@ -1020,7 +1024,7 @@ export default function BenhNhanDetailPage() {
       ten_cong_viec: '',
       mo_ta: '',
       muc_uu_tien: 'trung_binh',
-      thoi_gian_du_kien: '',
+      thoi_gian_du_kien: formatDateTimeForInput(getVNNow()),
       id_dieu_duong: '',
     });
   };
@@ -1161,7 +1165,7 @@ export default function BenhNhanDetailPage() {
 
       if (isDoiDichVu && dichVuCuId) {
         // Đổi dịch vụ: cập nhật ngày kết thúc của dịch vụ cũ
-        const ngayDoi = new Date().toISOString().split('T')[0];
+        const ngayDoi = getTodayVN();
         await benhNhanDichVuAPI.update(dichVuCuId, {
           ngay_ket_thuc: ngayDoi,
           trang_thai: 'ket_thuc'
@@ -1192,7 +1196,7 @@ export default function BenhNhanDetailPage() {
   const handleEditDichVu = (dv) => {
     setDichVuForm({
       id_dich_vu: dv.id_dich_vu,
-      ngay_bat_dau: dv.ngay_bat_dau || new Date().toISOString().split('T')[0],
+      ngay_bat_dau: dv.ngay_bat_dau || getTodayVN(),
       ngay_ket_thuc: dv.ngay_ket_thuc || '',
       hinh_thuc_thanh_toan: dv.hinh_thuc_thanh_toan || 'thang',
       trang_thai: dv.trang_thai || 'dang_su_dung'
@@ -1207,7 +1211,7 @@ export default function BenhNhanDetailPage() {
   const handleDoiDichVu = (dv) => {
     setDichVuForm({
       id_dich_vu: '',
-      ngay_bat_dau: new Date().toISOString().split('T')[0],
+      ngay_bat_dau: getTodayVN(),
       ngay_ket_thuc: '',
       hinh_thuc_thanh_toan: 'thang',
       trang_thai: 'dang_su_dung'
@@ -1233,7 +1237,7 @@ export default function BenhNhanDetailPage() {
   const resetDichVuForm = () => {
     setDichVuForm({
       id_dich_vu: '',
-      ngay_bat_dau: new Date().toISOString().split('T')[0],
+      ngay_bat_dau: getTodayVN(),
       ngay_ket_thuc: '',
       hinh_thuc_thanh_toan: 'thang',
       trang_thai: 'dang_su_dung'
@@ -1298,7 +1302,7 @@ export default function BenhNhanDetailPage() {
     setEditingBenhHienTai(bh);
     setBenhHienTaiForm({
       id_thong_tin_benh: bh.id_thong_tin_benh ? String(bh.id_thong_tin_benh) : '',
-      ngay_phat_hien: bh.ngay_phat_hien ? (bh.ngay_phat_hien.includes('T') ? bh.ngay_phat_hien.split('T')[0] : bh.ngay_phat_hien) : new Date().toISOString().split('T')[0],
+      ngay_phat_hien: bh.ngay_phat_hien ? formatDateForInput(bh.ngay_phat_hien) : getTodayVN(),
       tinh_trang: bh.tinh_trang || 'dang_dieu_tri',
       ghi_chu: bh.ghi_chu || '',
     });
@@ -1319,7 +1323,7 @@ export default function BenhNhanDetailPage() {
   const resetBenhHienTaiForm = () => {
     setBenhHienTaiForm({
       id_thong_tin_benh: '',
-      ngay_phat_hien: new Date().toISOString().split('T')[0],
+      ngay_phat_hien: getTodayVN(),
       tinh_trang: 'dang_dieu_tri',
       ghi_chu: '',
     });
@@ -1354,7 +1358,7 @@ export default function BenhNhanDetailPage() {
       biet_thoi_gian: tlg.biet_thoi_gian || false,
       muc_do_tuong_tac: tlg.muc_do_tuong_tac || 'phan_hoi',
       ghi_chu: tlg.ghi_chu || '',
-      thoi_gian: tlg.thoi_gian ? new Date(tlg.thoi_gian).toISOString() : new Date().toISOString(),
+      thoi_gian: tlg.thoi_gian ? toISOStringVN(tlg.thoi_gian) : toISOStringVN(getVNNow()),
     });
     setShowTamLyGiaoTiepModal(true);
   };
@@ -1378,7 +1382,7 @@ export default function BenhNhanDetailPage() {
       biet_thoi_gian: false,
       muc_do_tuong_tac: 'phan_hoi',
       ghi_chu: '',
-      thoi_gian: new Date().toISOString(),
+      thoi_gian: toISOStringVN(getVNNow()),
     });
     setEditingTamLyGiaoTiep(null);
   };
@@ -1389,7 +1393,7 @@ export default function BenhNhanDetailPage() {
     setVanDongPhucHoiForm({
       kha_nang_van_dong: vdph.kha_nang_van_dong || 'doc_lap',
       loai_bai_tap: vdph.loai_bai_tap || '',
-      thoi_gian_bat_dau: vdph.thoi_gian_bat_dau ? new Date(vdph.thoi_gian_bat_dau).toISOString() : new Date().toISOString(),
+      thoi_gian_bat_dau: vdph.thoi_gian_bat_dau ? formatDateTimeForInput(vdph.thoi_gian_bat_dau) : formatDateTimeForInput(getVNNow()),
       thoi_luong_phut: vdph.thoi_luong_phut ? String(vdph.thoi_luong_phut) : '',
       cuong_do: vdph.cuong_do || 'trung_binh',
       calo_tieu_hao: vdph.calo_tieu_hao ? String(vdph.calo_tieu_hao) : '',
@@ -1413,7 +1417,7 @@ export default function BenhNhanDetailPage() {
     setVanDongPhucHoiForm({
       kha_nang_van_dong: 'doc_lap',
       loai_bai_tap: '',
-      thoi_gian_bat_dau: new Date().toISOString(),
+      thoi_gian_bat_dau: formatDateTimeForInput(getVNNow()),
       thoi_luong_phut: '',
       cuong_do: 'trung_binh',
       calo_tieu_hao: '',
@@ -1534,7 +1538,7 @@ export default function BenhNhanDetailPage() {
         const createData = {
           id_benh_nhan: id,
           id_phong: phongId,
-          ngay_bat_dau_o: new Date().toISOString().split('T')[0],
+          ngay_bat_dau_o: getTodayVN(),
           ngay_ket_thuc_o: null
         };
         
@@ -1896,7 +1900,7 @@ export default function BenhNhanDetailPage() {
                   <div>
                     <dt className="text-sm font-medium text-gray-600 mb-1">Ngày sinh</dt>
                     <dd className="text-gray-900">
-                      {benhNhan.ngay_sinh ? new Date(benhNhan.ngay_sinh).toLocaleDateString('vi-VN') : '-'}
+                      {benhNhan.ngay_sinh ? formatDateVN(benhNhan.ngay_sinh) : '-'}
                     </dd>
                   </div>
                   <div>
@@ -1939,7 +1943,7 @@ export default function BenhNhanDetailPage() {
                   <div>
                     <dt className="text-sm font-medium text-gray-600 mb-1">Ngày nhập viện</dt>
                     <dd className="text-gray-900">
-                      {benhNhan.ngay_nhap_vien ? new Date(benhNhan.ngay_nhap_vien).toLocaleDateString('vi-VN') : '-'}
+                      {benhNhan.ngay_nhap_vien ? formatDateVN(benhNhan.ngay_nhap_vien) : '-'}
                     </dd>
                   </div>
                 </dl>
@@ -1989,7 +1993,7 @@ export default function BenhNhanDetailPage() {
                         {huyetAp.map((item) => (
                           <tr key={item.id} className="hover:bg-gray-50 transition-colors">
                             <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                              {item.thoi_gian_do ? new Date(item.thoi_gian_do).toLocaleString('vi-VN') : '-'}
+                              {item.thoi_gian_do ? formatDateTimeVN(item.thoi_gian_do) : '-'}
                             </td>
                             <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 font-medium">{item.tam_thu || '-'} mmHg</td>
                             <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 font-medium">{item.tam_truong || '-'} mmHg</td>
@@ -2071,7 +2075,7 @@ export default function BenhNhanDetailPage() {
                         {nhipTim.map((item) => (
                           <tr key={item.id} className="hover:bg-gray-50 transition-colors">
                             <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                              {item.thoi_gian_do ? new Date(item.thoi_gian_do).toLocaleString('vi-VN') : '-'}
+                              {item.thoi_gian_do ? formatDateTimeVN(item.thoi_gian_do) : '-'}
                             </td>
                             <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 font-medium">{item.gia_tri_nhip_tim || '-'} bpm</td>
                             <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{item.danh_gia_chi_tiet ? formatDanhGia(item.danh_gia_chi_tiet) : '-'}</td>
@@ -2151,7 +2155,7 @@ export default function BenhNhanDetailPage() {
                         {duongHuyet.map((item) => (
                           <tr key={item.id} className="hover:bg-gray-50 transition-colors">
                             <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                              {item.thoi_gian_do ? new Date(item.thoi_gian_do).toLocaleString('vi-VN') : '-'}
+                              {item.thoi_gian_do ? formatDateTimeVN(item.thoi_gian_do) : '-'}
                             </td>
                             <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 font-medium">{item.gia_tri_duong_huyet || '-'} mmol/L</td>
                             <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{item.danh_gia_chi_tiet ? formatDanhGia(item.danh_gia_chi_tiet) : '-'}</td>
@@ -2231,7 +2235,7 @@ export default function BenhNhanDetailPage() {
                         {spo2.map((item) => (
                           <tr key={item.id} className="hover:bg-gray-50 transition-colors">
                             <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                              {item.thoi_gian_do ? new Date(item.thoi_gian_do).toLocaleString('vi-VN') : '-'}
+                              {item.thoi_gian_do ? formatDateTimeVN(item.thoi_gian_do) : '-'}
                             </td>
                             <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 font-medium">{item.gia_tri_spo2 || '-'}%</td>
                             <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{item.vi_tri_do ? item.vi_tri_do.replace('_', ' ') : '-'}</td>
@@ -2312,7 +2316,7 @@ export default function BenhNhanDetailPage() {
                         {nhietDo.map((item) => (
                           <tr key={item.id} className="hover:bg-gray-50 transition-colors">
                             <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                              {item.thoi_gian_do ? new Date(item.thoi_gian_do).toLocaleString('vi-VN') : '-'}
+                              {item.thoi_gian_do ? formatDateTimeVN(item.thoi_gian_do) : '-'}
                             </td>
                             <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 font-medium">{item.gia_tri_nhiet_do || '-'}°C</td>
                             <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{item.danh_gia_chi_tiet ? formatDanhGia(item.danh_gia_chi_tiet) : '-'}</td>
@@ -2382,7 +2386,7 @@ export default function BenhNhanDetailPage() {
                     <div key={don.id} className="bg-white border border-gray-200 rounded-xl p-5 shadow-sm hover:shadow-md transition-shadow">
                       <div className="flex justify-between items-start mb-3">
                         <div>
-                          <p className="font-bold text-gray-900">Ngày kê: {new Date(don.ngay_ke).toLocaleDateString('vi-VN')}</p>
+                          <p className="font-bold text-gray-900">Ngày kê: {formatDateVN(don.ngay_ke)}</p>
                           {don.mo_ta && <p className="text-sm text-gray-600 mt-1">{don.mo_ta}</p>}
                         </div>
                         <button
@@ -2447,7 +2451,7 @@ export default function BenhNhanDetailPage() {
                             </span>
                             <span className="flex items-center gap-1">
                               <span className="material-symbols-outlined text-base" style={{ fontVariationSettings: "'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24" }}>schedule</span>
-                              {cv.thoi_gian_du_kien ? new Date(cv.thoi_gian_du_kien).toLocaleString('vi-VN') : '-'}
+                              {cv.thoi_gian_du_kien ? formatDateTimeVN(cv.thoi_gian_du_kien) : '-'}
                             </span>
                           </div>
                         </div>
@@ -2477,7 +2481,7 @@ export default function BenhNhanDetailPage() {
           {activeTab === 'phong' && (
             <div>
               <div className="flex justify-between items-center mb-4">
-                <h3 className="text-xl font-bold text-gray-800">Lịch sử phòng</h3>
+                <h3 className="text-xl font-bold text-gray-800">Phòng</h3>
                 {benhNhan?.tinh_trang_hien_tai === 'Đã xuất viện' ? (
                   <div className="bg-yellow-50 border border-yellow-200 rounded-lg px-4 py-2">
                     <p className="text-sm text-yellow-800">
@@ -2494,69 +2498,75 @@ export default function BenhNhanDetailPage() {
                   </button>
                 )}
               </div>
-              {allPhongs.length === 0 ? (
-                <div className="bg-gray-50 rounded-xl p-12 text-center border border-gray-200">
-                  <span className="material-symbols-outlined text-6xl text-gray-300 mb-4" style={{ fontVariationSettings: "'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24" }}>bed</span>
-                  <p className="text-gray-500 text-lg mb-2">Chưa có phòng nào được phân bổ</p>
-                  <p className="text-gray-400 text-sm">Bấm "Phân phòng mới" để bắt đầu</p>
-                </div>
-              ) : (
-                <div className="bg-white rounded-xl border border-gray-200 overflow-hidden">
-                  <div className="overflow-x-auto">
-                    <table className="min-w-full divide-y divide-gray-200">
-                      <thead className="bg-gray-50">
-                        <tr>
-                          <th className="px-6 py-4 text-left text-xs font-medium text-gray-600 uppercase tracking-wider">Khu</th>
-                          <th className="px-6 py-4 text-left text-xs font-medium text-gray-600 uppercase tracking-wider">Tên phòng</th>
-                          <th className="px-6 py-4 text-left text-xs font-medium text-gray-600 uppercase tracking-wider">Số phòng</th>
-                          <th className="px-6 py-4 text-left text-xs font-medium text-gray-600 uppercase tracking-wider">Ngày bắt đầu ở</th>
-                          <th className="px-6 py-4 text-left text-xs font-medium text-gray-600 uppercase tracking-wider">Ngày kết thúc ở</th>
-                          <th className="px-6 py-4 text-left text-xs font-medium text-gray-600 uppercase tracking-wider">Trạng thái</th>
-                          <th className="px-6 py-4 text-left text-xs font-medium text-gray-600 uppercase tracking-wider">Thao tác</th>
-                        </tr>
-                      </thead>
+              <div className="bg-white rounded-xl border border-gray-200 overflow-hidden">
+                <div className="overflow-x-auto">
+                  <table className="min-w-full divide-y divide-gray-200">
+                    <thead className="bg-gray-50">
+                      <tr>
+                        <th className="px-6 py-4 text-left text-xs font-medium text-gray-600 uppercase tracking-wider">Khu</th>
+                        <th className="px-6 py-4 text-left text-xs font-medium text-gray-600 uppercase tracking-wider">Tên phòng</th>
+                        <th className="px-6 py-4 text-left text-xs font-medium text-gray-600 uppercase tracking-wider">Số phòng</th>
+                        <th className="px-6 py-4 text-left text-xs font-medium text-gray-600 uppercase tracking-wider">Ngày bắt đầu ở</th>
+                        <th className="px-6 py-4 text-left text-xs font-medium text-gray-600 uppercase tracking-wider">Ngày kết thúc ở</th>
+                        <th className="px-6 py-4 text-left text-xs font-medium text-gray-600 uppercase tracking-wider">Trạng thái</th>
+                        <th className="px-6 py-4 text-left text-xs font-medium text-gray-600 uppercase tracking-wider">Thao tác</th>
+                      </tr>
+                    </thead>
                     <tbody className="bg-white divide-y divide-gray-200">
-                      {allPhongs.map((p) => {
-                        // Xác định phòng đang ở: không có ngày kết thúc hoặc ngày kết thúc > hôm nay (không bao gồm hôm nay)
-                        const today = new Date();
+                      {(() => {
+                        // Tìm phòng đang ở (phòng hiện tại)
+                        const today = getVNNow();
                         today.setHours(0, 0, 0, 0);
-                        const ngayKetThuc = p.ngay_ket_thuc_o ? new Date(p.ngay_ket_thuc_o) : null;
-                        if (ngayKetThuc) {
+                        const currentPhong = allPhongs.find((p) => {
+                          if (!p.ngay_ket_thuc_o) return true; // Không có ngày kết thúc = đang ở
+                          const ngayKetThuc = toVNDate(p.ngay_ket_thuc_o);
+                          if (!ngayKetThuc) return false;
                           ngayKetThuc.setHours(0, 0, 0, 0);
-                        }
-                        // Chỉ coi là "đang ở" nếu không có ngày kết thúc hoặc ngày kết thúc > hôm nay
-                        const isCurrent = !p.ngay_ket_thuc_o || (ngayKetThuc && ngayKetThuc > today);
+                          return ngayKetThuc > today;
+                        });
                         
+                        if (!currentPhong) {
+                          // Không có phòng đang ở, hiển thị "-"
+                          return (
+                            <tr>
+                              <td className="px-6 py-5 whitespace-nowrap text-sm text-gray-900">-</td>
+                              <td className="px-6 py-5 whitespace-nowrap text-sm text-gray-900">-</td>
+                              <td className="px-6 py-5 whitespace-nowrap text-sm text-gray-900">-</td>
+                              <td className="px-6 py-5 whitespace-nowrap text-sm text-gray-900">-</td>
+                              <td className="px-6 py-5 whitespace-nowrap text-sm text-gray-900">-</td>
+                              <td className="px-6 py-5 whitespace-nowrap text-sm text-gray-900">-</td>
+                              <td className="px-6 py-5 whitespace-nowrap text-sm text-gray-900">-</td>
+                            </tr>
+                          );
+                        }
+                        
+                        // Hiển thị phòng đang ở
                         return (
-                          <tr key={p.id} className={isCurrent ? 'bg-[#4A90E2]/5' : 'hover:bg-gray-50 transition-colors'}>
+                          <tr key={currentPhong.id} className="bg-[#4A90E2]/5">
                             <td className="px-6 py-5 whitespace-nowrap text-sm font-semibold text-gray-900">
-                              {p.khu || p.ten_khu_phan_khu || '-'}
+                              {currentPhong.khu || currentPhong.ten_khu_phan_khu || '-'}
                             </td>
                             <td className="px-6 py-5 whitespace-nowrap text-sm text-gray-900">
-                              {p.ten_phong || p.phong || '-'}
+                              {currentPhong.ten_phong || currentPhong.phong || '-'}
                             </td>
                             <td className="px-6 py-5 whitespace-nowrap text-sm text-gray-900">
-                              {p.so_phong || p.so_phong_thuc_te || '-'}
+                              {currentPhong.so_phong || currentPhong.so_phong_thuc_te || '-'}
                             </td>
                             <td className="px-6 py-5 whitespace-nowrap text-sm text-gray-900">
-                              {p.ngay_bat_dau_o ? new Date(p.ngay_bat_dau_o).toLocaleDateString('vi-VN') : '-'}
+                              {currentPhong.ngay_bat_dau_o ? formatDateVN(currentPhong.ngay_bat_dau_o) : '-'}
                             </td>
                             <td className="px-6 py-5 whitespace-nowrap text-sm text-gray-900">
-                              {p.ngay_ket_thuc_o ? new Date(p.ngay_ket_thuc_o).toLocaleDateString('vi-VN') : (
+                              {currentPhong.ngay_ket_thuc_o ? formatDateVN(currentPhong.ngay_ket_thuc_o) : (
                                 <span className="text-green-600 font-semibold">Đang ở</span>
                               )}
                             </td>
                             <td className="px-6 py-5 whitespace-nowrap">
-                              <span className={`px-3 py-1 text-xs font-semibold rounded-full ${
-                                isCurrent 
-                                  ? 'bg-green-100 text-green-800' 
-                                  : 'bg-gray-100 text-gray-800'
-                              }`}>
-                                {isCurrent ? 'Đang ở' : 'Đã kết thúc'}
+                              <span className="px-3 py-1 text-xs font-semibold rounded-full bg-green-100 text-green-800">
+                                Đang ở
                               </span>
                             </td>
                             <td className="px-6 py-5 whitespace-nowrap">
-                              {isCurrent && benhNhan?.tinh_trang_hien_tai !== 'Đã xuất viện' && (
+                              {benhNhan?.tinh_trang_hien_tai !== 'Đã xuất viện' && (
                                 <div className="flex gap-2">
                                   <button
                                     onClick={handleOpenPhongModal}
@@ -2569,15 +2579,15 @@ export default function BenhNhanDetailPage() {
                                     onClick={async () => {
                                       if (!confirm('Bạn có chắc muốn kết thúc phòng này?')) return;
                                       try {
-                                        const ngayKetThuc = new Date().toISOString().split('T')[0];
-                                        await phongAPI.update(p.id, { 
+                                        const ngayKetThuc = getTodayVN();
+                                        await phongAPI.update(currentPhong.id, { 
                                           ngay_ket_thuc_o: ngayKetThuc
                                         });
                                         
                                         // Cập nhật trực tiếp state allPhongs để UI cập nhật ngay lập tức
                                         setAllPhongs(prevPhongs => 
                                           prevPhongs.map(phong => 
-                                            phong.id === p.id 
+                                            phong.id === currentPhong.id 
                                               ? { ...phong, ngay_ket_thuc_o: ngayKetThuc }
                                               : phong
                                           )
@@ -2604,12 +2614,11 @@ export default function BenhNhanDetailPage() {
                             </td>
                           </tr>
                         );
-                      })}
+                      })()}
                     </tbody>
                   </table>
-                  </div>
                 </div>
-              )}
+              </div>
             </div>
           )}
 
@@ -2745,10 +2754,10 @@ export default function BenhNhanDetailPage() {
                             )}
                           </td>
                           <td className="px-6 py-5 whitespace-nowrap text-sm text-gray-900">
-                            {dv.ngay_bat_dau ? new Date(dv.ngay_bat_dau).toLocaleDateString('vi-VN') : '-'}
+                              {dv.ngay_bat_dau ? formatDateVN(dv.ngay_bat_dau) : '-'}
                           </td>
                           <td className="px-6 py-5 whitespace-nowrap text-sm text-gray-900">
-                            {dv.ngay_ket_thuc ? new Date(dv.ngay_ket_thuc).toLocaleDateString('vi-VN') : '-'}
+                              {dv.ngay_ket_thuc ? formatDateVN(dv.ngay_ket_thuc) : '-'}
                           </td>
                           <td className="px-6 py-5 whitespace-nowrap">
                             <span className="px-2 py-1 text-xs font-medium rounded-full bg-gray-100 text-gray-700 capitalize">
@@ -2959,7 +2968,7 @@ export default function BenhNhanDetailPage() {
                         <div className="flex-1">
                           <p className="font-medium text-lg">{bh.ten_benh || 'Chưa có tên bệnh'}</p>
                           <p className="text-sm text-gray-600">
-                            Ngày phát hiện: {bh.ngay_phat_hien ? new Date(bh.ngay_phat_hien).toLocaleDateString('vi-VN') : '-'}
+                            Ngày phát hiện: {bh.ngay_phat_hien ? formatDateVN(bh.ngay_phat_hien) : '-'}
                           </p>
                           <p className="text-sm">
                             Tình trạng: 
@@ -3026,7 +3035,7 @@ export default function BenhNhanDetailPage() {
                       <div className="flex justify-between items-start mb-2">
                         <div className="flex-1">
                           <p className="text-sm text-gray-600 mb-2">
-                            Thời gian: {tlg.thoi_gian ? new Date(tlg.thoi_gian).toLocaleString('vi-VN') : '-'}
+                            Thời gian: {tlg.thoi_gian ? formatDateTimeVN(tlg.thoi_gian) : '-'}
                           </p>
                           <div className="grid grid-cols-2 gap-4 text-sm">
                             <div>
@@ -3103,7 +3112,7 @@ export default function BenhNhanDetailPage() {
                         <div className="flex-1">
                           <p className="font-medium">{vdph.loai_bai_tap || 'Chưa có tên bài tập'}</p>
                           <p className="text-sm text-gray-600">
-                            Thời gian: {vdph.thoi_gian_bat_dau ? new Date(vdph.thoi_gian_bat_dau).toLocaleString('vi-VN') : '-'}
+                            Thời gian: {vdph.thoi_gian_bat_dau ? formatDateTimeVN(vdph.thoi_gian_bat_dau) : '-'}
                           </p>
                           <div className="grid grid-cols-2 gap-4 text-sm mt-2">
                             <div>
@@ -3907,8 +3916,8 @@ export default function BenhNhanDetailPage() {
                   <label className="block text-sm font-medium text-gray-700 mb-1">Thời gian dự kiến</label>
                   <input
                     type="datetime-local"
-                    value={congViecForm.thoi_gian_du_kien}
-                    onChange={(e) => setCongViecForm({ ...congViecForm, thoi_gian_du_kien: e.target.value })}
+                    value={congViecForm.thoi_gian_du_kien ? formatDateTimeForInput(congViecForm.thoi_gian_du_kien) : ''}
+                    onChange={(e) => setCongViecForm({ ...congViecForm, thoi_gian_du_kien: toISOStringVN(e.target.value) })}
                     className="w-full px-3 py-2 border border-gray-300 rounded-lg"
                   />
                 </div>
@@ -4618,8 +4627,8 @@ export default function BenhNhanDetailPage() {
                 <label className="block text-sm font-medium text-gray-700 mb-1">Thời gian</label>
                 <input
                   type="datetime-local"
-                  value={tamLyGiaoTiepForm.thoi_gian ? new Date(tamLyGiaoTiepForm.thoi_gian).toISOString().slice(0, 16) : ''}
-                  onChange={(e) => setTamLyGiaoTiepForm({ ...tamLyGiaoTiepForm, thoi_gian: new Date(e.target.value).toISOString() })}
+                  value={tamLyGiaoTiepForm.thoi_gian ? formatDateTimeForInput(tamLyGiaoTiepForm.thoi_gian) : ''}
+                  onChange={(e) => setTamLyGiaoTiepForm({ ...tamLyGiaoTiepForm, thoi_gian: toISOStringVN(e.target.value) })}
                   className="w-full px-3 py-2 border border-gray-300 rounded-lg"
                 />
               </div>
@@ -4761,8 +4770,8 @@ export default function BenhNhanDetailPage() {
                   <label className="block text-sm font-medium text-gray-700 mb-1">Thời gian bắt đầu</label>
                   <input
                     type="datetime-local"
-                    value={vanDongPhucHoiForm.thoi_gian_bat_dau ? new Date(vanDongPhucHoiForm.thoi_gian_bat_dau).toISOString().slice(0, 16) : ''}
-                    onChange={(e) => setVanDongPhucHoiForm({ ...vanDongPhucHoiForm, thoi_gian_bat_dau: new Date(e.target.value).toISOString() })}
+                    value={vanDongPhucHoiForm.thoi_gian_bat_dau ? formatDateTimeForInput(vanDongPhucHoiForm.thoi_gian_bat_dau) : ''}
+                    onChange={(e) => setVanDongPhucHoiForm({ ...vanDongPhucHoiForm, thoi_gian_bat_dau: toISOStringVN(e.target.value) })}
                     className="w-full px-3 py-2 border border-gray-300 rounded-lg"
                   />
                 </div>

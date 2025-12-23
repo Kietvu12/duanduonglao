@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { congViecAPI, benhNhanAPI, nhanVienAPI } from '../../services/api';
+import { formatDateTimeVN, formatDateTimeForInput, getVNNow, toISOStringVN } from '../../utils/dateUtils';
 
 export default function CongViecPage() {
   const [congViecs, setCongViecs] = useState([]);
@@ -118,7 +119,7 @@ export default function CongViecPage() {
       ten_cong_viec: cv.ten_cong_viec || '',
       mo_ta: cv.mo_ta || '',
       muc_uu_tien: cv.muc_uu_tien || 'trung_binh',
-      thoi_gian_du_kien: cv.thoi_gian_du_kien ? (cv.thoi_gian_du_kien.includes('T') ? cv.thoi_gian_du_kien.slice(0, 16) : cv.thoi_gian_du_kien) : '',
+      thoi_gian_du_kien: cv.thoi_gian_du_kien ? formatDateTimeForInput(cv.thoi_gian_du_kien) : '',
       id_dieu_duong: cv.id_dieu_duong ? String(cv.id_dieu_duong) : '',
       id_benh_nhan: cv.id_benh_nhan ? String(cv.id_benh_nhan) : '',
     });
@@ -142,7 +143,7 @@ export default function CongViecPage() {
       ten_cong_viec: '',
       mo_ta: '',
       muc_uu_tien: 'trung_binh',
-      thoi_gian_du_kien: '',
+      thoi_gian_du_kien: formatDateTimeForInput(getVNNow()),
       id_dieu_duong: '',
       id_benh_nhan: '',
     });
@@ -350,8 +351,8 @@ export default function CongViecPage() {
                   </label>
                   <input
                     type="datetime-local"
-                    value={formData.thoi_gian_du_kien}
-                    onChange={(e) => setFormData({ ...formData, thoi_gian_du_kien: e.target.value })}
+                    value={formData.thoi_gian_du_kien ? formatDateTimeForInput(formData.thoi_gian_du_kien) : ''}
+                    onChange={(e) => setFormData({ ...formData, thoi_gian_du_kien: toISOStringVN(e.target.value) })}
                     className="w-full px-4 py-2.5 border border-gray-200 rounded-lg bg-white focus:outline-0 focus:ring-2 focus:ring-[#4A90E2]/50 text-gray-800"
                   />
                 </div>

@@ -1,4 +1,5 @@
 import pool from '../config/database.js';
+import { getNowForDB } from '../utils/dateUtils.js';
 
 // Lấy danh sách tâm lý giao tiếp của bệnh nhân
 export const getTamLyGiaoTiepByBenhNhan = async (req, res, next) => {
@@ -66,7 +67,7 @@ export const createTamLyGiaoTiep = async (req, res, next) => {
         biet_thoi_gian !== undefined ? biet_thoi_gian : null,
         muc_do_tuong_tac || null,
         ghi_chu || null,
-        thoi_gian || new Date()
+        thoi_gian || getNowForDB()
       ]
     );
 

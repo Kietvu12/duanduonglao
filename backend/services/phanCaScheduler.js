@@ -1,11 +1,14 @@
 import pool from '../config/database.js';
+import { getTodayVN, getVNNow } from '../utils/dateUtils.js';
 
 // Tự động cập nhật trạng thái phân ca
 export const updatePhanCaStatus = async () => {
   try {
-    const now = new Date();
-    const currentDate = now.toISOString().split('T')[0];
-    const currentTime = now.toTimeString().split(' ')[0].substring(0, 5); // HH:mm
+    const now = getVNNow();
+    const currentDate = getTodayVN();
+    const hours = String(now.getHours()).padStart(2, '0');
+    const minutes = String(now.getMinutes()).padStart(2, '0');
+    const currentTime = `${hours}:${minutes}`;
 
     // Cập nhật các ca đã đến giờ bắt đầu → chuyển sang "dang_truc"
     // Chỉ cập nhật các ca trong ngày hôm nay và chưa kết thúc
@@ -30,7 +33,7 @@ export const updatePhanCaStatus = async () => {
       [currentDate, currentDate, currentTime]
     );
 
-    console.log(`[${new Date().toISOString()}] Đã cập nhật trạng thái phân ca`);
+    console.log(`[${getVNNow().toISOString()}] Đã cập nhật trạng thái phân ca`);
   } catch (error) {
     console.error('Lỗi khi cập nhật trạng thái phân ca:', error);
   }
